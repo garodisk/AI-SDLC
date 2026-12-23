@@ -26,7 +26,7 @@ The API runs on port 8000 and the web app on port 5173. Your data is kept in `da
 |---|---|
 | `npm run dev` | Starts the API and the web app together. |
 | `npm run seed` | Puts the sample data back, replacing everything. |
-| `npm test` | Runs all three test suites: API, then web, then end to end. |
+| `npm test` | Runs all three test suites (API, then web, then end to end), carrying on after a failure, and exits with 1 if any failed. |
 | `npm run test:api` / `test:web` / `test:e2e` | Runs one suite. |
 | `npm run api:types` | Regenerates the frontend's API types after an API change. |
 

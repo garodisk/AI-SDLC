@@ -9,7 +9,7 @@
     "dev": "node scripts/dev.mjs",
     "dev:api": "uv run uvicorn backend.app.main:create_app --factory --port 8000 --reload --reload-dir backend",
     "dev:web": "npm run dev -w frontend",
-    "test": "npm run test:api && npm run test:web && npm run test:e2e",
+    "test": "node scripts/test.mjs",
     "test:api": "uv run pytest",
     "test:web": "npm test -w frontend",
     "test:e2e": "playwright test",
