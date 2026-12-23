@@ -5,7 +5,19 @@ This project will use the following high level technical stack:
 
 The frontend gets its data from the backend's JSON API. The backend keeps the data in a local SQLite database file, using SQLAlchemy Core with no raw SQL, and fills it with the sample data when the database is new.
 
-Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
+Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well. For the MVP, the frontend uses:
+
+- TanStack Table for the data tables
+- Recharts for the charts
+- dnd-kit for the drag-and-drop pipeline, with its keyboard sensor turned on so cards can be moved without a mouse
+- React Router for the routes
+- TanStack Query for loading data and for optimistic updates, such as a pipeline card moving before the server has saved it
+- Radix UI primitives for dialogs, menus and dropdowns, for their built-in accessibility
+- Lucide for icons
+
+The brand's fonts (Instrument Sans, Instrument Serif and JetBrains Mono) are bundled with the frontend through the `@fontsource` npm packages, not loaded from Google Fonts, so the app works with no internet connection.
+
+The supported browser is Google Chrome, on screens at least 1280 pixels wide.
 
 For now it runs locally. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render.
 
