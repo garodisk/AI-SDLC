@@ -1,1 +1,8 @@
-The project has not yet started.
+# Status
+
+Working on the MVP on the `mvp` branch.
+
+- **Plan:** done. `docs/intent.md` was updated after an interview, adding the business behind the sample data, what deleting each record does to linked records, stage probabilities, what moving a deal to Won or Lost changes, which timelines show which activities, the dashboard's 12-month window, sample data size and relative dates, Chrome at 1280px and wider, and success criteria for speed, keyboard use, contrast and daily use.
+- **Next:** Design (`docs/spec.md` and mockups).
+
+The app hasn't been built yet, so there's nothing to run.
