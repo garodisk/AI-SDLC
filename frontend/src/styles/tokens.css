@@ -1,0 +1,55 @@
+/* Brand tokens, from docs/spec.md "Look and feel". Fills are the brand colours;
+   text shades are for text, icons, chart lines and fills that carry white text. */
+:root {
+  /* Fills */
+  --sea-green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+  --midnight: #073b4c;
+  --sea-mist: #cdd8db;
+  --grey: #b7c5ca;
+
+  /* Text shades (4.5:1 or better on white) */
+  --sea-green-text: #037c5c;
+  --marigold-text: #896825;
+  --coral-text: #a05a45;
+  --cerulean-text: #0e7699;
+  --raspberry-text: #c33a5b;
+  --muted: #4e6a74;
+
+  /* Tints for chips and icon circles (about 18%) */
+  --sea-green-tint: #d2f8ee;
+  --marigold-tint: #fff4de;
+  --coral-tint: #feeae4;
+  --cerulean-tint: #d4eaf1;
+  --raspberry-tint: #fce8ed;
+  --midnight-tint: #d2dcdf;
+  --grey-tint: #eef2f3;
+
+  /* Late cards */
+  --late-card: #fce8ed;
+  --late-text: #a52f4c;
+
+  /* Surfaces */
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --card: #f4f7f8;
+  --line: #e2e9eb;
+  --row-hover: #f6f9fa;
+  --ink: var(--midnight);
+  --shadow: 0 1px 2px rgb(7 59 76 / 6%), 0 4px 12px rgb(7 59 76 / 6%);
+  --shadow-lifted: 0 6px 16px rgb(7 59 76 / 14%), 0 18px 40px rgb(7 59 76 / 16%);
+
+  /* Shape and space */
+  --radius-panel: 12px;
+  --radius-card: 10px;
+  --radius-control: 8px;
+  --gap: 24px;
+
+  /* Type */
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
