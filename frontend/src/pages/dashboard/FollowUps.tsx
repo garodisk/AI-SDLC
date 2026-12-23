@@ -25,27 +25,33 @@ export function FollowUps({ followUps, today }: { followUps: Activity[]; today: 
   const [hidden, setHidden] = useState<number[]>([]);
   const groups = groupFollowUps(followUps.filter((a) => !hidden.includes(a.id)), today);
 
-  function markDone(activity: Activity) {
+  // `mutateAsync` settles for its own call. The callbacks passed to `mutate()` run
+  // only for the latest call on the hook, so ticking a second follow-up quickly
+  // would lose the first one's Undo and its error.
+  async function undo(activity: Activity, show: () => void) {
+    try {
+      await setDone.mutateAsync({ id: activity.id, done: false });
+      show();
+    } catch (problem) {
+      toast({ title: `Couldn't undo: ${(problem as Error).message}`, tone: 'error' });
+    }
+  }
+
+  async function markDone(activity: Activity) {
     setHidden((ids) => [...ids, activity.id]);
     const show = () => setHidden((ids) => ids.filter((id) => id !== activity.id));
-    setDone.mutate(
-      { id: activity.id, done: true },
-      {
-        onSuccess: () =>
-          toast({
-            title: `Marked done: ${activity.description}`,
-            duration: 5000,
-            action: {
-              label: 'Undo',
-              onClick: () => setDone.mutate({ id: activity.id, done: false }, { onSuccess: show }),
-            },
-          }),
-        onError: (problem) => {
-          show();
-          toast({ title: problem.message, tone: 'error' });
-        },
-      },
-    );
+    try {
+      await setDone.mutateAsync({ id: activity.id, done: true });
+    } catch (problem) {
+      show();
+      toast({ title: (problem as Error).message, tone: 'error' });
+      return;
+    }
+    toast({
+      title: `Marked done: ${activity.description}`,
+      duration: 5000,
+      action: { label: 'Undo', onClick: () => void undo(activity, show) },
+    });
   }
 
   return (
@@ -68,7 +74,7 @@ export function FollowUps({ followUps, today }: { followUps: Activity[]; today: 
                     aria-checked="false"
                     className="check"
                     aria-label={`Mark done: ${activity.description}`}
-                    onClick={() => markDone(activity)}
+                    onClick={() => void markDone(activity)}
                   />
                   <div>
                     <div className="fu-text">{activity.description}</div>

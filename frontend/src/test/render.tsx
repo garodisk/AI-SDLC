@@ -8,7 +8,11 @@ import { Toaster } from '../components/Toaster';
 
 export type Routes = Record<string, (body: unknown) => unknown>;
 
-/** Each key is "METHOD /path"; the handler's return value is the JSON response. */
+/**
+ * Each key is "METHOD /path"; the handler's return value is the JSON response.
+ * A handler can return a promise, to hold the answer back, or a `Response`, such as
+ * `failure(422, '…')`, to answer with that.
+ */
 export function fakeApi(routes: Routes) {
   const calls: { method: string; path: string; body: unknown }[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -18,11 +22,17 @@ export function fakeApi(routes: Routes) {
     calls.push({ method, path, body });
     const handler = routes[`${method} ${path}`];
     if (!handler) return new Response(JSON.stringify({ detail: `No fake for ${method} ${path}` }), { status: 404 });
-    const result = handler(body);
+    const result = await handler(body);
+    if (result instanceof Response) return result;
     return result === undefined ? new Response(null, { status: 204 }) : new Response(JSON.stringify(result), { status: 200 });
   });
   vi.stubGlobal('fetch', fetchMock);
   return calls;
+}
+
+/** An error answer, shaped like the API's. */
+export function failure(status: number, detail: string): Response {
+  return new Response(JSON.stringify({ detail }), { status });
 }
 
 export function renderWithApp(ui: ReactElement) {

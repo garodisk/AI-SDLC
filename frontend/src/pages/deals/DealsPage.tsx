@@ -4,31 +4,36 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { useDeals, useDeleteDeal, type Deal, type DealFilter } from '../../api/deals';
 import { LateTag, StageChip } from '../../components/Chips';
 import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
-import { columnsFor, DataTable, numeric } from '../../components/DataTable';
+import { columnsFor, DataTable, numeric, type RowSortFn } from '../../components/DataTable';
 import { LoadError, Loading } from '../../components/EmptyState';
 import { PageHeader } from '../../components/PageHeader';
 import { useToast } from '../../components/Toaster';
 import { longDate, money } from '../../lib/format';
-import { isOpen, STAGE_ORDER } from '../../lib/stages';
+import { isOpen, STAGES, STAGE_ORDER } from '../../lib/stages';
 import { DealForm } from './DealForm';
 
 const column = columnsFor<Deal>();
+// The Stage and Close date columns hold the text on screen, so search matches what
+// you see ("Negotiation", "12 Mar 2026"), and sort by stage order and by date.
+const byStage: RowSortFn<Deal> = (a, b) => STAGE_ORDER.indexOf(a.original.stage) - STAGE_ORDER.indexOf(b.original.stage);
+const byCloseDate: RowSortFn<Deal> = (a, b) => a.original.close_date.localeCompare(b.original.close_date);
 const columns = [
   column.accessor('name', { header: 'Name' }),
   column.accessor('organization_name', { header: 'Organization' }),
   column.accessor((deal) => deal.contact_name ?? '', { id: 'contact', header: 'Main contact' }),
-  column.accessor((deal) => STAGE_ORDER.indexOf(deal.stage), {
+  column.accessor((deal) => STAGES[deal.stage].label, {
     id: 'stage',
     header: 'Stage',
-    sortFn: 'basic',
+    sortFn: byStage,
     cell: (info) => <StageChip stage={info.row.original.stage} />,
   }),
   column.accessor('value', { header: 'Value (USD)', ...numeric, cell: (info) => <span className="mono">{money(info.getValue())}</span> }),
   column.accessor('probability', { header: 'Probability', ...numeric, cell: (info) => <span className="mono">{info.getValue()}%</span> }),
   column.accessor('expected_revenue', { header: 'Expected revenue', ...numeric, cell: (info) => <span className="mono">{money(info.getValue())}</span> }),
-  column.accessor('close_date', {
+  column.accessor((deal) => longDate(deal.close_date), {
+    id: 'close_date',
     header: 'Close date',
-    sortFn: 'text',
+    sortFn: byCloseDate,
     cell: (info) => {
       const deal = info.row.original;
       return deal.is_late ? (

@@ -69,7 +69,13 @@ def detail(conn: Connection, deal_id: int) -> dict:
     return {**get(conn, deal_id), "timeline": activities.deal_timeline(conn, deal_id)}
 
 
-def _check_links(conn: Connection, organization_id: int, contact_id: int | None) -> None:
+def _check_links(conn: Connection, organization_id: int, contact_id: int | None, old: Row | None = None) -> None:
+    """The organization must exist, and a newly chosen main contact must work there.
+
+    A deal keeps its main contact if they later move to another organization
+    (concern 8), so an edit that leaves the organization and contact as they
+    were doesn't check where the contact works now.
+    """
     org = conn.execute(select(organizations.c.id).where(organizations.c.id == organization_id)).first()
     if org is None:
         raise errors.Invalid("Choose an organization that exists.")
@@ -78,7 +84,8 @@ def _check_links(conn: Connection, organization_id: int, contact_id: int | None)
     contact = conn.execute(select(contacts.c.organization_id).where(contacts.c.id == contact_id)).first()
     if contact is None:
         raise errors.Invalid("Choose a main contact that exists.")
-    if contact.organization_id != organization_id:
+    kept = old is not None and old.contact_id == contact_id and old.organization_id == organization_id
+    if contact.organization_id != organization_id and not kept:
         raise errors.Invalid("The main contact must work at the deal's organization.")
 
 
@@ -115,7 +122,7 @@ def create(conn: Connection, data: DealIn) -> int:
 def edit(conn: Connection, deal_id: int, data: DealIn) -> None:
     """Save an edit. A probability is kept only if the request includes one."""
     old = raw(conn, deal_id)
-    _check_links(conn, data.organization_id, data.contact_id)
+    _check_links(conn, data.organization_id, data.contact_id, old)
     values = {
         "name": data.name,
         "organization_id": data.organization_id,

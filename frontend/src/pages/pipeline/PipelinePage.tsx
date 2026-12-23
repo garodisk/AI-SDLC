@@ -19,16 +19,16 @@ export function PipelinePage() {
   const [form, setForm] = useState<{ deal?: Deal; stage?: Stage } | null>(null);
   const [deleting, setDeleting] = useState<Deal | null>(null);
 
-  function moveDeal(deal: Deal, stage: Stage, index: number) {
-    move.mutate(
-      { dealId: deal.id, stage, index },
-      {
-        onError: (problem) => toast({ title: `Couldn't move ${deal.name}: ${problem.message}`, tone: 'error' }),
-        onSuccess: () => {
-          if (stage !== deal.stage) toast({ title: `${deal.name} moved to ${STAGES[stage].label}` });
-        },
-      },
-    );
+  // `mutateAsync` settles for its own move. Callbacks passed to `mutate()` run only
+  // for the latest call, so a quick second drop would lose the first one's error.
+  async function moveDeal(deal: Deal, stage: Stage, index: number) {
+    try {
+      await move.mutateAsync({ dealId: deal.id, stage, index });
+    } catch (problem) {
+      toast({ title: `Couldn't move ${deal.name}: ${(problem as Error).message}`, tone: 'error' });
+      return;
+    }
+    if (stage !== deal.stage) toast({ title: `${deal.name} moved to ${STAGES[stage].label}` });
   }
 
   return (
@@ -38,8 +38,8 @@ export function PipelinePage() {
         <Board
           board={pipeline.data}
           search={search}
-          onDrop={moveDeal}
-          onMove={(deal, stage) => moveDeal(deal, stage, 0)}
+          onDrop={(deal, stage, index) => void moveDeal(deal, stage, index)}
+          onMove={(deal, stage) => void moveDeal(deal, stage, 0)}
           onAdd={(stage) => setForm({ stage })}
           onEdit={(deal) => setForm({ deal })}
           onDelete={setDeleting}

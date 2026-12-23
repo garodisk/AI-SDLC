@@ -35,15 +35,20 @@ export function OrganizationForm({
   });
 
   const submit = handleSubmit(async (values) => {
-    const saved = await save.mutateAsync({
-      id: organization?.id,
-      data: {
-        name: values.name,
-        website: values.website || null,
-        industry: (values.industry || null) as OrganizationDetail['industry'],
-        notes: values.notes || null,
-      },
-    });
+    let saved;
+    try {
+      saved = await save.mutateAsync({
+        id: organization?.id,
+        data: {
+          name: values.name,
+          website: values.website || null,
+          industry: (values.industry || null) as OrganizationDetail['industry'],
+          notes: values.notes || null,
+        },
+      });
+    } catch {
+      return; // The dialog shows the server's message from `save.error`.
+    }
     toast({ title: 'Organization saved' });
     onSaved?.(saved);
     onClose();

@@ -44,15 +44,20 @@ export function ContactForm({
   });
 
   const submit = handleSubmit(async (values) => {
-    const saved = await save.mutateAsync({
-      id: contact?.id,
-      data: {
-        ...values,
-        email: values.email || null,
-        phone: values.phone || null,
-        job_title: values.job_title || null,
-      },
-    });
+    let saved;
+    try {
+      saved = await save.mutateAsync({
+        id: contact?.id,
+        data: {
+          ...values,
+          email: values.email || null,
+          phone: values.phone || null,
+          job_title: values.job_title || null,
+        },
+      });
+    } catch {
+      return; // The dialog shows the server's message from `save.error`.
+    }
     toast({ title: 'Contact saved' });
     onSaved?.(saved);
     onClose();

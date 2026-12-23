@@ -1496,6 +1496,30 @@
   "openapi": "3.1.0",
   "paths": {
     "/api/activities": {
+      "get": {
+        "description": "Every activity and stage-change entry, newest first.",
+        "operationId": "list_activities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Activity"
+                  },
+                  "title": "Response List Activities",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Activities",
+        "tags": [
+          "activities"
+        ]
+      },
       "post": {
         "operationId": "create_activity",
         "requestBody": {

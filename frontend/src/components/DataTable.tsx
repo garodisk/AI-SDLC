@@ -13,6 +13,7 @@ import {
   useTable,
   type ColumnDef,
   type RowData,
+  type SortFn,
   type SortingState,
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Search, Trash } from 'lucide-react';
@@ -31,6 +32,9 @@ export const tableFeaturesUsed = tableFeatures({
 
 type Features = typeof tableFeaturesUsed;
 export type TableColumn<Row extends RowData> = ColumnDef<Features, Row, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** A column's own sorting, comparing two rows. */
+export type RowSortFn<Row extends RowData> = SortFn<Features, Row>;
 
 /** Build columns with `columnsFor<Row>().accessor(...)`. */
 export function columnsFor<Row extends RowData>() {

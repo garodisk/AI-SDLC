@@ -79,3 +79,14 @@ def test_overdue(make):
 def test_done_follow_ups_are_not_overdue(client, make):
     activity = make.activity(contact_id=make.contact()["id"], follow_up_date="2026-12-01")
     assert client.post(f"/api/activities/{activity['id']}/done", json={"done": True}).json()["is_overdue"] is False
+
+
+def test_list_is_newest_first(client, make):
+    org = make.org()
+    contact = make.contact(organization_id=org["id"])
+    deal = make.deal(org, stage="new")
+    make.activity("Older", contact_id=contact["id"], occurred_at="2026-12-20T09:00:00")
+    make.activity("Newer", deal_id=deal["id"], occurred_at="2026-12-22T09:00:00")
+    client.post(f"/api/deals/{deal['id']}/move", json={"stage": "qualified", "index": 0})
+    listed = client.get("/api/activities").json()
+    assert [a["description"] for a in listed] == ["Moved from New to Qualified", "Newer", "Older"]

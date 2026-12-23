@@ -8,7 +8,8 @@ Working on the MVP on the `mvp` branch.
 - **Design, chosen:** mockup 1's dashboard and shell with mockup 3's pipeline, full width, with no sideways scrolling. It's drawn in `docs/mockups/4-chosen.html` and recorded in `docs/spec.md` under "Chosen design".
 - **Build, plan:** `docs/plan.md` written, covering files that change, the order of work in 8 phases, risks, and proof (pytest, Vitest and Playwright tests mapped to the success criteria). No code yet.
 - **Build, plan revised:** the backend keeps one module per kind of record, with routers that only handle HTTP. `stages.py` and `pipeline.py` replace `rules.py`, `positions.py` and `queries.py`. Alembic migrations start from day one. The frontend's API types are generated from the server's OpenAPI description, and the frontend has one API file per area.
-- **Build:** the MVP is built, following `docs/plan.md` phase by phase. Every test in the plan's Proof section is written and passing: 96 backend tests (pytest), 36 frontend tests (Vitest) and 32 end-to-end tests (Playwright in Chrome).
+- **Build:** the MVP is built, following `docs/plan.md` phase by phase. Every test in the plan's Proof section is written and passing.
+- **Review:** reviewed against `docs/REVIEW.md`, and every finding fixed (see [Review findings](#review-findings-23-dec-2026-all-fixed)). 100 backend tests (pytest), 44 frontend tests (Vitest) and 33 end-to-end tests (Playwright in Chrome) pass.
 - **Next:** the Test stage. Walk through it in Chrome as a salesperson would (success criterion 8), and judge whether you'd use it every day (criterion 11).
 
 ## Running it
@@ -62,6 +63,32 @@ The end-to-end tests use their own database (`e2e/.data/test.db`) and ports (810
   - allows one column change per frame;
   - sends the left and right arrow keys to the previous or next stage.
 - **The Vite dev server:** the e2e web server passes `--bypass-lock`, because Vite 8 otherwise refuses to start a second dev server for the project.
+
+## Review findings (23 Dec 2026): all fixed
+
+A review of the `mvp` branch against `main`, following `docs/REVIEW.md`, found 3 Important problems and 10 minor ones. All are fixed, with tests, and `npm test` passes: 100 backend tests (pytest), 44 frontend tests (Vitest) and 33 end-to-end tests (Playwright).
+
+**Important:**
+
+1. **A deal whose main contact moved to another organization couldn't be edited or change stage from its page.** Every deal update checked the contact belonged to the deal's organization, even when the contact hadn't changed, which goes against concern 8. **Fixed:** the server only checks a newly chosen contact or organization (`deals.py`), and the deal form keeps listing the deal's own contact (`DealForm.tsx`).
+2. **Ticking a second follow-up quickly lost the first one's Undo and error handling,** because callbacks passed to TanStack Query's `mutate()` run only for the latest call. **Fixed:** `FollowUps.tsx` awaits each call with `mutateAsync`.
+3. **Two quick moves on the pipeline could lose an error and leave the board wrong.** **Fixed:**
+   - Each move awaits its own result, so its error always shows (`PipelinePage.tsx`).
+   - A failed move puts the board back only if nothing else is moving, and only the last answer replaces the board.
+   - Once every move has answered, the board is fetched again (`api/pipeline.ts`).
+
+**Minor, all fixed:**
+
+4. Undo on a follow-up now says when it fails.
+5. A drop can no longer send `index: -1`. The board works out where the card lands even when a column change is still waiting, and `applyMove` keeps any index inside the column (`Board.tsx`, `board.ts`).
+6. A failed move now fetches the board again, so a card for a deleted deal doesn't linger.
+7. Screen-reader announcements during a keyboard drag now give the column and position the card would land at.
+8. A failed save in the deal, contact, organization and edit-activity forms no longer logs "Uncaught (in promise)".
+9. The edit-activity dialog is mounted only while open, so it never shows leftover edits or old errors.
+10. A dialog opened from a "⋯" menu gives focus back to the "⋯" button (`useReturnFocus.ts`).
+11. "When" in Log activity means now until you change it. The field keeps up with the clock, and an untouched one logs the moment you press Log.
+12. The Deals table's search matches the stage and close date as shown ("Negotiation", "12 Mar 2026"). Stages still sort in pipeline order and dates by date.
+13. `GET /api/activities` lists every activity, newest first, as the spec's API table says. The seed no longer dates entries before their day when run just after midnight, and organizations and contacts now start before their deals.
 
 ## Known issues
 

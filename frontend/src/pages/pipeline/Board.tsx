@@ -152,42 +152,63 @@ export function Board({
     setHeld({ ...base, [from]: base[from].filter((other) => other !== id), [to]: target });
   }
 
+  /**
+   * Where the held card lands if it's dropped over `overId`: its column, that
+   * column's new order and its index there. A card dropped on a card takes that
+   * card's place. If the card hasn't been moved into the column yet (a column
+   * change waits a frame, see above), it goes in at the card it's over, or at the end.
+   */
+  function landing(id: number, overId: UniqueIdentifier, current: Order) {
+    const to = columnOf(overId, current);
+    if (!to) return undefined;
+    let list = current[to];
+    const oldIndex = list.indexOf(id);
+    const overIndex = list.indexOf(Number(overId));
+    if (oldIndex < 0) {
+      list = [...list];
+      list.splice(overIndex >= 0 ? overIndex : list.length, 0, id);
+    } else if (overIndex >= 0 && oldIndex !== overIndex) {
+      list = arrayMove(list, oldIndex, overIndex);
+    }
+    return { to, list, index: list.indexOf(id) };
+  }
+
+  // Where the last drop landed, for its announcement, which runs after `handleEnd`
+  // has already put the card in its new place.
+  const dropped = useRef<ReturnType<typeof landing>>(undefined);
+
   function handleEnd({ active, over }: DragEndEvent) {
     setActiveId(null);
     const current = heldRef.current ?? saved;
     const id = Number(active.id);
-    const to = over ? columnOf(over.id, current) : undefined;
-    if (!over || !to) {
+    const landed = over ? landing(id, over.id, current) : undefined;
+    dropped.current = landed;
+    if (!landed) {
       setHeld(null);
       return;
     }
-    let list = current[to];
-    const oldIndex = list.indexOf(id);
-    const overIndex = list.indexOf(Number(over.id));
-    if (oldIndex >= 0 && overIndex >= 0 && oldIndex !== overIndex) list = arrayMove(list, oldIndex, overIndex);
-    const index = list.indexOf(id);
+    const { to, list, index } = landed;
     const deal = dealsById.get(id)!;
     const unchanged = deal.stage === to && saved[to].indexOf(id) === index;
     if (unchanged) {
       setHeld(null);
       return;
     }
-    setHeld({ ...current, [to]: list });
+    const from = columnOf(id, current);
+    setHeld({ ...current, ...(from && from !== to ? { [from]: current[from].filter((other) => other !== id) } : {}), [to]: list });
     onDrop(deal, to, index);
   }
 
+  // Announcements run straight after the drag handlers, before React redraws, so
+  // they read the held order from the ref and work out where the card would land.
   const name = (id: UniqueIdentifier) => dealsById.get(Number(id))?.name ?? 'The deal';
-  const where = (id: UniqueIdentifier | undefined) => {
-    if (id === undefined) return '';
-    const stage = columnOf(id, order);
-    if (!stage) return '';
-    const position = order[stage].indexOf(Number(id));
-    return `${STAGES[stage].label}, position ${position >= 0 ? position + 1 : order[stage].length + 1} of ${order[stage].length}`;
-  };
+  const describe = (landed: ReturnType<typeof landing>) =>
+    landed ? `${STAGES[landed.to].label}, position ${landed.index + 1} of ${landed.list.length}` : 'no column';
+  const where = (id: UniqueIdentifier, overId: UniqueIdentifier) => describe(landing(Number(id), overId, heldRef.current ?? saved));
   const announcements: Announcements = {
     onDragStart: ({ active }) => `Picked up ${name(active.id)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
-    onDragOver: ({ active, over }) => (over ? `${name(active.id)} is over ${where(active.id)}.` : `${name(active.id)} is not over a column.`),
-    onDragEnd: ({ active, over }) => (over ? `${name(active.id)} dropped in ${where(active.id)}.` : `${name(active.id)} was put back.`),
+    onDragOver: ({ active, over }) => (over ? `${name(active.id)} is over ${where(active.id, over.id)}.` : `${name(active.id)} is not over a column.`),
+    onDragEnd: ({ active, over }) => (over ? `${name(active.id)} dropped in ${describe(dropped.current)}.` : `${name(active.id)} was put back.`),
     onDragCancel: ({ active }) => `Moving ${name(active.id)} was cancelled. It's back where it was.`,
   };
 

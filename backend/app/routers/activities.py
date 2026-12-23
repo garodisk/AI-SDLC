@@ -7,6 +7,13 @@ from . import DB
 router = APIRouter(prefix="/activities", tags=["activities"])
 
 
+@router.get("", response_model=list[Activity])
+def list_activities(db: DB):
+    """Every activity and stage-change entry, newest first."""
+    with db.connect() as conn:
+        return activities.rows(conn)
+
+
 @router.post("", response_model=Activity, status_code=201)
 def create_activity(data: ActivityIn, db: DB):
     with db.begin() as conn:

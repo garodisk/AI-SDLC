@@ -43,6 +43,31 @@ test('sorts by value as numbers, and filters open, won and lost', async ({ page 
   await expect.poll(() => page.locator('table.data tbody tr').count()).toBeGreaterThan(40);
 });
 
+test('search matches the stage and close date as shown, and sorts stages in order', async ({ page, request }) => {
+  const open = await getJson<Deal[]>(request, '/api/deals');
+  const negotiating = open.filter((d) => d.stage === 'negotiation');
+  expect(negotiating.length).toBeGreaterThan(0);
+  await page.goto('/deals');
+  const search = page.getByRole('searchbox', { name: 'Search deals' });
+  const rows = page.locator('table.data tbody tr');
+
+  await search.fill('negotiation');
+  await expect(rows).toHaveCount(negotiating.length);
+  await search.fill('3'); // was the stage's number; no open deal has "3" only in its stage
+  for (const text of await rows.allInnerTexts()) expect(text).toContain('3');
+
+  const shown = await rows.first().locator('td:nth-child(8)').innerText();
+  await search.fill(shown.slice(0, 11)); // "12 Mar 2026"
+  await expect(rows.first()).toBeVisible();
+
+  await search.fill('');
+  await page.getByRole('button', { name: /^Stage/ }).click();
+  const stages = await page.locator('table.data tbody tr td:nth-child(4)').allInnerTexts();
+  const order = ['New', 'Qualified', 'Proposal', 'Negotiation'];
+  const ranks = stages.map((s) => order.findIndex((label) => s.includes(label)));
+  expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+});
+
 test('late deals stand out', async ({ page, request }) => {
   const late = (await getJson<Deal[]>(request, '/api/deals')).filter((d) => d.is_late);
   expect(late.length).toBeGreaterThanOrEqual(3);

@@ -66,7 +66,12 @@ export function DealForm({
   const organizationChosen = watch('organization_id');
   const stageChosen = watch('stage');
   const locked = probabilityIsLocked(stageChosen);
-  const theirContacts = (contacts.data ?? []).filter((contact) => contact.organization_id === organizationChosen);
+  // A deal keeps its main contact if they've since moved to another organization
+  // (concern 8), so while the deal's own organization is chosen, they stay listed.
+  const kept = (contactId: number) => deal !== undefined && contactId === deal.contact_id && organizationChosen === deal.organization_id;
+  const theirContacts = (contacts.data ?? []).filter(
+    (contact) => contact.organization_id === organizationChosen || kept(contact.id),
+  );
 
   const submit = handleSubmit(async (values) => {
     const data: DealIn = {
@@ -78,10 +83,14 @@ export function DealForm({
       close_date: values.close_date,
     };
     if (probabilityTyped && !locked) data.probability = values.probability;
-    const saved = await save.mutateAsync({ id: deal?.id, data });
-    toast({ title: 'Deal saved' });
-    onSaved?.(saved);
-    onClose();
+    try {
+      const saved = await save.mutateAsync({ id: deal?.id, data });
+      toast({ title: 'Deal saved' });
+      onSaved?.(saved);
+      onClose();
+    } catch {
+      // The dialog shows the server's message from `save.error`.
+    }
   });
 
   return (
@@ -108,7 +117,9 @@ export function DealForm({
               onChange={(id) => {
                 field.onChange(id);
                 const contactId = watch('contact_id');
-                const stillThere = (contacts.data ?? []).some((c) => c.id === contactId && c.organization_id === id);
+                const stillThere = (contacts.data ?? []).some(
+                  (c) => c.id === contactId && (c.organization_id === id || (deal?.contact_id === contactId && deal.organization_id === id)),
+                );
                 if (!stillThere) setValue('contact_id', null);
               }}
               placeholder="Choose an organization"

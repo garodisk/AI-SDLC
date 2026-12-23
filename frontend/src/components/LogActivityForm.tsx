@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useEditActivity, useLogActivity, type Activity, type LoggedType } from '../api/activities';
@@ -45,9 +46,18 @@ export function LogActivityForm({ contactId, dealId }: { contactId?: number; dea
   const toast = useToast();
   const log = useLogActivity();
   const empty = (): Values => ({ type: 'note', description: '', occurred_at: isoDateTimeLocal(new Date()), follow_up_date: '' });
-  const { register, handleSubmit, control, reset, formState: { errors } } = useForm<Values>({
+  const { register, handleSubmit, control, reset, setValue, formState: { errors, dirtyFields } } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: empty(),
+  });
+  // "When" means now until the user changes it: keep the field showing the time,
+  // and log the moment Log is pressed.
+  const whenTouched = () => Boolean(dirtyFields.occurred_at);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!whenTouched()) setValue('occurred_at', isoDateTimeLocal(new Date()));
+    }, 30_000);
+    return () => clearInterval(timer);
   });
 
   const submit = handleSubmit(async (values) => {
@@ -55,7 +65,7 @@ export function LogActivityForm({ contactId, dealId }: { contactId?: number; dea
       await log.mutateAsync({
         type: values.type,
         description: values.description,
-        occurred_at: values.occurred_at,
+        occurred_at: whenTouched() ? values.occurred_at : isoDateTimeLocal(new Date()),
         follow_up_date: values.follow_up_date || null,
         contact_id: contactId ?? null,
         deal_id: dealId ?? null,
@@ -86,35 +96,39 @@ export function LogActivityForm({ contactId, dealId }: { contactId?: number; dea
   );
 }
 
-/** Editing a logged activity, from the timeline's "⋯" menu. */
-export function EditActivityDialog({ activity, onClose }: { activity: Activity | null; onClose: () => void }) {
+/**
+ * Editing a logged activity, from the timeline's "⋯" menu. Mount it only while
+ * it's open, so each opening starts from the saved activity with no old error.
+ */
+export function EditActivityDialog({ activity, onClose }: { activity: Activity; onClose: () => void }) {
   const toast = useToast();
   const edit = useEditActivity();
   const { register, handleSubmit, control, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(schema),
-    values: activity
-      ? {
-          type: activity.type === 'stage_change' ? 'note' : activity.type,
-          description: activity.description,
-          occurred_at: activity.occurred_at.slice(0, 16),
-          follow_up_date: activity.follow_up_date ?? '',
-        }
-      : undefined,
+    defaultValues: {
+      type: activity.type === 'stage_change' ? 'note' : activity.type,
+      description: activity.description,
+      occurred_at: activity.occurred_at.slice(0, 16),
+      follow_up_date: activity.follow_up_date ?? '',
+    },
   });
 
   const submit = handleSubmit(async (values) => {
-    if (!activity) return;
-    await edit.mutateAsync({
-      id: activity.id,
-      data: { ...values, follow_up_date: values.follow_up_date || null },
-    });
+    try {
+      await edit.mutateAsync({
+        id: activity.id,
+        data: { ...values, follow_up_date: values.follow_up_date || null },
+      });
+    } catch {
+      return; // The dialog shows the server's message from `edit.error`.
+    }
     toast({ title: 'Activity saved' });
     onClose();
   });
 
   return (
     <FormDialog
-      open={!!activity}
+      open
       onOpenChange={(open) => !open && onClose()}
       title="Edit activity"
       onSubmit={submit}

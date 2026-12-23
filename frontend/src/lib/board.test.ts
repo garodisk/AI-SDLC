@@ -18,6 +18,11 @@ describe('applyMove', () => {
     expect(after.columns[0].deals.map((x) => x.position)).toEqual([0, 1, 2]);
   });
 
+  it('keeps an index inside the column', () => {
+    expect(ids(applyMove(start, d.id, 'new', -1, today), 'new')).toEqual(['d', 'a', 'b', 'c']);
+    expect(ids(applyMove(start, d.id, 'new', 99, today), 'new')).toEqual(['a', 'b', 'c', 'd']);
+  });
+
   it('moves across columns, with the new stage probability', () => {
     const after = applyMove(start, b.id, 'qualified', 0, today);
     expect(ids(after, 'new')).toEqual(['a', 'c']);

@@ -14,7 +14,7 @@ export function applyMove(board: Board, dealId: number, stage: Stage, index: num
     let deals = column.deals.filter((deal) => deal.id !== dealId);
     if (column.stage === stage) {
       deals = [...deals];
-      deals.splice(Math.min(index, deals.length), 0, moved);
+      deals.splice(Math.max(0, Math.min(index, deals.length)), 0, moved);
     }
     return column === from || column.stage === stage ? withTotals({ ...column, deals }) : column;
   });

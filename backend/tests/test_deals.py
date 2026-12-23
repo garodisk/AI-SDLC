@@ -37,6 +37,25 @@ def test_contact_must_belong_to_the_organization(client, make):
     assert response.json()["detail"] == "The main contact must work at the deal's organization."
 
 
+def test_a_deal_keeps_a_contact_who_moved_organization(client, make):
+    org = make.org("Northwind Labs")
+    other = make.org("Atlas Financial")
+    maya = make.contact(organization_id=org["id"])
+    deal = make.deal(org, contact_id=maya["id"], stage="new")
+    client.put(f"/api/contacts/{maya['id']}", json={"name": "Maya Chen", "organization_id": other["id"]})
+
+    body = {"name": "Renamed", "organization_id": org["id"], "contact_id": maya["id"],
+            "stage": "proposal", "value": 20000, "close_date": "2027-01-31"}
+    response = client.put(f"/api/deals/{deal['id']}", json=body)
+    assert response.status_code == 200, response.text
+    assert response.json()["contact_id"] == maya["id"] and response.json()["stage"] == "proposal"
+
+    # Choosing them again for a different organization's deal is still refused.
+    third = make.org("Bluestem Bank")
+    response = client.put(f"/api/deals/{deal['id']}", json={**body, "organization_id": third["id"]})
+    assert response.status_code == 422
+
+
 def test_value_and_probability_limits(client, make):
     org = make.org()
     base = {"name": "A", "organization_id": org["id"], "close_date": "2027-01-01"}

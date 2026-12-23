@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import { deal } from '../../test/fixtures';
 import { fakeApi, renderWithApp } from '../../test/render';
 import { DealForm } from './DealForm';
 
@@ -25,6 +26,23 @@ function setup() {
 }
 
 describe('DealForm', () => {
+  it("keeps a main contact who has since moved to another organization", async () => {
+    // Hannah now works at Atlas, but this Northwind deal keeps her (concern 8).
+    const existing = deal({ id: 50, organization_id: 1, contact_id: 21, contact_name: 'Hannah Becker' });
+    const bluestem = { ...organizations[0], id: 3, name: 'Bluestem Bank' };
+    fakeApi({ 'GET /api/organizations': () => [...organizations, bluestem], 'GET /api/contacts': () => contacts });
+    renderWithApp(<DealForm deal={existing} onClose={vi.fn()} />);
+    const user = userEvent.setup();
+
+    const picker = screen.getByRole('combobox', { name: 'Main contact' });
+    await waitFor(() => expect(picker).toHaveTextContent('Hannah Becker'));
+
+    // Choosing an organization she doesn't work at clears her.
+    await user.click(screen.getByRole('combobox', { name: 'Organization' }));
+    await user.click(await screen.findByRole('option', { name: 'Bluestem Bank' }));
+    expect(picker).toHaveTextContent('No main contact');
+  });
+
   it("lists only the chosen organization's contacts", async () => {
     const { user } = setup();
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Organization' })).toHaveTextContent('Northwind Labs'));

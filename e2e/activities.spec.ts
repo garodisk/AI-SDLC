@@ -39,7 +39,22 @@ test('log on a deal, see its stage changes, then edit and delete an activity', a
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(timeline.getByRole('listitem').first()).toContainText('Agreed the final price, 5% off');
 
-  await timeline.getByRole('button', { name: 'Actions for call: Agreed the final price, 5% off' }).click();
+  // By keyboard: a dialog opened from the menu gives focus back to the "⋯" button,
+  // and opening Edit again shows the saved text, not what was typed and cancelled.
+  const actions = timeline.getByRole('button', { name: 'Actions for call: Agreed the final price, 5% off' });
+  await actions.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: 'Edit' }).press('Enter');
+  await dialog.getByLabel('Description').fill('Typed, then cancelled');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(actions).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: 'Edit' }).press('Enter');
+  await expect(dialog.getByLabel('Description')).toHaveValue('Agreed the final price, 5% off');
+  await page.keyboard.press('Escape');
+
+  await actions.click();
   await page.getByRole('menuitem', { name: 'Delete' }).click();
   await expect(page.getByRole('alertdialog')).toContainText(/Delete this call from \d+ \w+\?/);
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();

@@ -96,7 +96,7 @@ export function Timeline({ activities, showDeals = false }: { activities: Activi
           );
         })}
       </ul>
-      <EditActivityDialog activity={editing} onClose={() => setEditing(null)} />
+      {editing && <EditActivityDialog key={editing.id} activity={editing} onClose={() => setEditing(null)} />}
       <ConfirmDeleteDialog
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}

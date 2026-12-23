@@ -1,11 +1,11 @@
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from backend.app import seed
+from backend.app import clock, seed
 from backend.app.db import activities, contacts, deals, make_engine, metadata, organizations
 from backend.app.main import create_app
 
@@ -127,3 +127,34 @@ def test_reset_command_creates_a_missing_database(tmp_path):
         assert conn.execute(select(contacts.c.id)).all()
         assert conn.execute(select(deals.c.id)).all()
     engine.dispose()
+
+
+def test_records_start_before_what_belongs_to_them(seeded):
+    with seeded.app.state.engine.connect() as conn:
+        org_start = dict(conn.execute(select(organizations.c.id, organizations.c.created_at)).all())
+        contact_start = dict(conn.execute(select(contacts.c.id, contacts.c.created_at)).all())
+        for deal in conn.execute(select(deals)).all():
+            assert org_start[deal.organization_id] < deal.created_at, deal.name
+            if deal.contact_id is not None:
+                assert contact_start[deal.contact_id] < deal.created_at, deal.name
+
+
+def test_seeding_just_after_midnight_keeps_today_today(tmp_path):
+    """On the 1st at 00:10, this month's closed deals close today, and their last
+    stage change is dated today, not pushed back into yesterday."""
+    first_of_month = datetime(2026, 12, 1, 0, 10)
+    clock.freeze(first_of_month)
+    with TestClient(create_app(tmp_path / "midnight.db")) as client:
+        with client.app.state.engine.connect() as conn:
+            closed = conn.execute(select(deals.c.id, deals.c.close_date).where(deals.c.stage.in_(("won", "lost")))).all()
+            last_entry = dict(
+                conn.execute(
+                    select(activities.c.deal_id, func.max(activities.c.occurred_at))
+                    .where(activities.c.type == "stage_change")
+                    .group_by(activities.c.deal_id)
+                ).all()
+            )
+    assert any(close == first_of_month.date() for _id, close in closed)
+    for deal_id, close in closed:
+        assert last_entry[deal_id].date() == close, deal_id
+        assert last_entry[deal_id] <= first_of_month

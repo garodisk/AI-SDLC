@@ -129,9 +129,9 @@ def fill(conn: Connection) -> None:
     today = now.date()
 
     def at(day: date, hour: int | None = None) -> datetime:
-        """A time during the working day; never later than now."""
+        """A time during the working day on `day`: never later than now, and never the day before."""
         moment = datetime.combine(day, time(hour if hour is not None else rng.randint(9, 16), rng.choice((0, 15, 30, 45))))
-        return min(moment, now - timedelta(minutes=rng.randint(5, 50)))
+        return max(datetime.combine(day, time()), min(moment, now - timedelta(minutes=rng.randint(5, 50))))
 
     def insert(table, **values) -> int:
         return conn.execute(table.insert().values(**values)).inserted_primary_key[0]
@@ -139,7 +139,8 @@ def fill(conn: Connection) -> None:
     # Organizations.
     org_ids = []
     for name, domain, industry, notes in ORGANIZATIONS:
-        created = at(today - timedelta(days=rng.randint(380, 520)))
+        # Before every contact and deal: the oldest deals start about 480 days ago.
+        created = at(today - timedelta(days=rng.randint(560, 640)))
         org_ids.append(
             insert(
                 organizations, name=name, website=f"https://{domain}", industry=industry,
@@ -156,7 +157,7 @@ def fill(conn: Connection) -> None:
     slots = [(org_id, ORGANIZATIONS[i][1]) for i, org_id in enumerate(org_ids) for _ in range(CONTACTS_PER_ORG[i])]
     slots += [(None, "mailbox.org")] * UNATTACHED_CONTACTS
     for (first, last), (org_id, domain) in zip(names, slots):
-        created = at(today - timedelta(days=rng.randint(200, 370)))
+        created = at(today - timedelta(days=rng.randint(490, 550)))
         contact_id = insert(
             contacts, name=f"{first} {last}", email=f"{first}.{last}@{domain}".lower(),
             phone=f"+1 {rng.randint(201, 989)} 555 {rng.randint(100, 199):04d}",
