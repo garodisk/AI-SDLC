@@ -16,9 +16,10 @@ Nothing in the repo exists for the app yet, so almost everything is new. `README
 
 | File | What it's for |
 |---|---|
-| `package.json` | npm workspaces (`frontend`) and every command: `dev`, `test`, `seed`, plus `dev:api`, `dev:web`, `test:api`, `test:web` and `test:e2e`, which `dev` and `test` use. Dev dependencies: `concurrently` and `@playwright/test`. |
+| `package.json` | npm workspaces (`frontend`) and every command: `dev`, `test`, `seed`, plus `dev:api`, `dev:web`, `test:api`, `test:web` and `test:e2e`, which `dev` and `test` use, and `api:types` (see [API types](#api-types)). Dev dependencies: `concurrently` and `@playwright/test`. |
 | `package-lock.json` | Locked npm versions. |
-| `pyproject.toml`, `uv.lock`, `.python-version` | The Python 3.12 backend project managed by uv. Dependencies: `fastapi`, `uvicorn`, `sqlalchemy`, `pydantic`. Dev dependencies: `pytest`, `httpx`. |
+| `pyproject.toml`, `uv.lock`, `.python-version` | The Python 3.12 backend project managed by uv. Dependencies: `fastapi`, `uvicorn`, `sqlalchemy`, `pydantic`, `alembic`. Dev dependencies: `pytest`, `httpx`. |
+| `alembic.ini` | Points Alembic at `backend/migrations/`, so `uv run alembic revision --autogenerate -m "…"` makes the next migration. The database URL comes from `config.py`, not this file. |
 | `playwright.config.ts` | End-to-end setup: Google Chrome (`channel: 'chrome'`), one worker, and its own servers on ports 8100 (API) and 5174 (web) with a test database. |
 | `scripts/dev.mjs` | Starts the API and the web app together, cross-platform, and stops both on Ctrl+C. Runs `uv sync` first, so a fresh clone works after `npm install`. |
 | `.gitignore` | Adds `data/`, the folder for the local database. |
@@ -31,15 +32,20 @@ Nothing in the repo exists for the app yet, so almost everything is new. `README
 | `__init__.py` | Package marker. |
 | `config.py` | The database path. It's `data/accountable.db` by default, overridden by the `ACCOUNTABLE_DB` environment variable or the `--db` option, which is how the tests point at their own database. |
 | `clock.py` | `today()` and `now()` in local time, in one place, so tests can freeze the date. |
-| `db.py` | SQLAlchemy Core: the engine (with `PRAGMA foreign_keys=ON` on every connection), the `MetaData` and the four tables, and `create_schema()`. |
-| `schemas.py` | Pydantic models for every request and response. Validation lives here: required fields, lengths, email format, value ≥ 0, probability 0–100. |
-| `rules.py` | The stage rules in one function, `change_stage(conn, deal, new_stage, *, probability=None)`. It sets the probability, the close date for Won and Lost, makes the contact a customer on Won, and writes the stage-change entry. It also holds `USUAL_PROBABILITY`, `OPEN_STAGES`, `is_late()` and `is_overdue()`. |
-| `queries.py` | Shared reads: a deal with its organization and contact, the timelines (a contact's includes their deals' activities), delete impact counts and table rows with their counts. |
-| `positions.py` | Pipeline order: `move(conn, deal_id, stage, index)` takes the card out of its column, puts it at `index` in the target column, and renumbers both columns from 0. |
+| `db.py` | SQLAlchemy Core: the engine (with `PRAGMA foreign_keys=ON` on every connection), the `MetaData` and the four tables, and `migrate(db_path)`, which runs Alembic's `upgrade head` from code. The tables here are the source that migrations are generated from. |
+| `schemas.py` | Pydantic models for every request and response. Validation lives here: required fields, lengths, email format, value ≥ 0, probability 0–100. One file until it gets too big to read, then split by area. |
+| `stages.py` | Everything about stages: `STAGES`, `OPEN_STAGES`, `USUAL_PROBABILITY`, `is_late()`, and the stage rules in one function, `change_stage(conn, deal, new_stage, *, probability=None)`. It sets the probability, the close date for Won and Lost, makes the contact a customer on Won, and writes the stage-change entry. |
+| `organizations.py`, `contacts.py`, `deals.py`, `activities.py` | One module per kind of record, holding its reads and writes as plain functions that take a connection: list rows with their counts, get one with what its page shows, create, update, delete and delete impact. `activities.py` also has the timelines (a contact's includes their deals' activities) and `is_overdue()`. A module may call another's functions, but never its routers. |
+| `pipeline.py` | The board: `get_board(conn)` (deals by stage in position order, with column and board totals) and `move(conn, deal_id, stage, index)`, which takes the card out of its column, puts it at `index` in the target column, renumbers both columns from 0, and calls `stages.change_stage` if the stage changed. |
 | `dashboard.py` | Every dashboard figure, worked out in SQL: headline figures, 12 months of won revenue and won/lost counts, open pipeline by stage, the funnel, follow-ups, and recent activity. |
 | `seed.py` | Builds the sample data relative to today, with a fixed random seed so it's the same every time. `reset(conn)` empties the tables and refills them. `python -m backend.app.seed [--db PATH]` is the reset command. |
-| `routers/organizations.py`, `routers/contacts.py`, `routers/deals.py`, `routers/activities.py`, `routers/dashboard.py` | The JSON API (see [The API](#the-api)). |
-| `main.py` | `create_app()`, the FastAPI app with the routers under `/api`, error responses as `{ "detail": … }`, and at startup creating the schema and seeding if the database is new. |
+| `routers/organizations.py`, `routers/contacts.py`, `routers/deals.py`, `routers/activities.py`, `routers/pipeline.py`, `routers/dashboard.py` | The JSON API (see [The API](#the-api)). Routers only deal with HTTP: they open a transaction, call the matching module, and turn "not found" and rule errors into 404, 409 and 422. No SQL in routers. |
+| `openapi.py` | `python -m backend.app.openapi PATH` writes the app's OpenAPI description to a file, without starting a server. |
+| `main.py` | `create_app()`, the FastAPI app with the routers under `/api`, error responses as `{ "detail": … }`, and at startup running `migrate()` and seeding if the database is new. |
+
+**Migrations:** `backend/migrations/` holds Alembic's `env.py` (using `db.metadata` and the path from `config.py`, with `render_as_batch=True`, which SQLite needs to change columns) and `versions/0001_initial.py`, which creates the four tables and their indexes. Every later change to the tables is a new migration, so your own data survives upgrades. The app, the seed command and the tests all reach the database through `migrate()`, so they always run the same schema.
+
+**Adding a kind of record later** means: a table in `db.py` plus a migration, a module, a router, its schemas, an API file and a pages folder on the frontend. Nothing shared needs editing apart from registering the router and the route.
 
 Backend tests go in `backend/tests/`: `conftest.py` and one file per area (listed under [Proof](#proof)).
 
@@ -70,7 +76,7 @@ Indexes cover every foreign key and `deals(stage, position)`.
 | `POST`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}` | One contact. GET includes the organization, their deals and their timeline. |
 | `GET /api/deals?filter=open\|won\|lost\|all` | Rows with names, expected revenue and `is_late`. |
 | `POST`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}` | One deal. GET includes the timeline. |
-| `PUT /api/deals/{id}` details | A stage change goes through `rules.change_stage`. Probability is applied only if the request includes it; the form sends it only when the user typed one. |
+| `PUT /api/deals/{id}` details | A stage change goes through `stages.change_stage`. Probability is applied only if the request includes it; the form sends it only when the user typed one. |
 | `GET /api/pipeline` | Deals grouped by stage in position order, with each column's and the board's totals. |
 | `POST /api/deals/{id}/move` | `{stage, index}` changes the stage and the position in one transaction. It returns the updated board. |
 | `POST /api/activities` | `{type, contact_id \| deal_id, description, occurred_at, follow_up_date?}` |
@@ -84,12 +90,14 @@ The server works out `is_late`, `is_overdue` and `expected_revenue`, so they hav
 
 | File | What it's for |
 |---|---|
-| `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html` | Vite + React + TypeScript. Vite proxies `/api` to the API port, opens the browser on `npm run dev`, and runs Vitest with jsdom. |
+| `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html` | Vite + React + TypeScript. Vite proxies `/api` to the API port, opens the browser on `npm run dev`, and runs Vitest with jsdom. The workspace's `test` script runs `tsc --noEmit` first, so type errors fail `npm test`. Dev dependency `openapi-typescript` for the generated types. |
 | `src/main.tsx`, `src/App.tsx` | The React Router routes from the spec, inside the app shell, with a TanStack Query client. |
 | `src/styles/tokens.css`, `src/styles/global.css` | Brand colours, text shades, tints, radii, shadows, spacing and the type scale as CSS variables. The fonts come from `@fontsource/instrument-sans`, `@fontsource/instrument-serif` and `@fontsource/jetbrains-mono`. |
-| `src/api/client.ts`, `src/api/types.ts`, `src/api/hooks.ts` | A fetch wrapper that raises the server's `detail`, the response types, and one TanStack Query hook per read and write, including the optimistic pipeline move. |
+| `src/api/client.ts` | A fetch wrapper that raises the server's `detail`. |
+| `src/api/openapi.json`, `src/api/schema.ts` | Generated by `npm run api:types`, never edited by hand (see [API types](#api-types)). |
+| `src/api/organizations.ts`, `contacts.ts`, `deals.ts`, `activities.ts`, `pipeline.ts`, `dashboard.ts` | One file per area: its types (named aliases of the generated ones, such as `type Deal = components['schemas']['Deal']`), its query keys, and its TanStack Query hooks. `pipeline.ts` holds the optimistic move. Each write hook lists which keys it refreshes, so after a move it's plain to see that deals, the dashboard and timelines are refetched. |
 | `src/lib/format.ts` | Money (`$48,500`, `$48k`), percentages, dates ("12 Mar 2026"), and relative times ("2 hours ago", via `date-fns`). |
-| `src/lib/stages.ts` | Stage and status names, colours, usual probabilities, `isOpen` and `isLate`. |
+| `src/lib/stages.ts` | Stage and status labels, colours, usual probabilities, `isOpen` and `isLate`. Keyed by the generated `Stage` type, so a stage added or renamed on the server is a compile error here until it's handled. The usual probabilities are the one thing kept in both Python and TypeScript; a test on each side pins them to the intent's numbers. |
 | `src/lib/followups.ts` | Groups follow-ups into Overdue, Today and Next 7 days. |
 | `src/lib/board.ts` | `applyMove(board, dealId, stage, index)`, which redraws the board and its totals locally for the optimistic move. |
 | `src/components/AppShell.tsx`, `Sidebar.tsx` | The Midnight sidebar, which turns into a 72px icon rail below 1440px wide. |
@@ -106,6 +114,15 @@ The server works out `is_late`, `is_overdue` and `expected_revenue`, so they hav
 | `src/pages/organizations/` | `OrganizationsPage`, `OrganizationPage`, `OrganizationForm`. |
 | `src/**/*.test.ts(x)` | Vitest tests, next to the code they test (listed under [Proof](#proof)). |
 
+### API types
+
+The frontend's types come from the server, so the two can't drift apart.
+
+1. `npm run api:types` runs `uv run python -m backend.app.openapi frontend/src/api/openapi.json`, then `openapi-typescript` (a frontend dev dependency) turns that file into `frontend/src/api/schema.ts`.
+2. Both generated files are committed, so the frontend builds without the backend running.
+3. `backend/tests/test_openapi.py` fails if the committed `openapi.json` differs from the app's, with a message saying to run `npm run api:types`.
+4. Stages, statuses and activity types are Python `Literal` types in `schemas.py`, so they arrive in TypeScript as unions. Renaming a field or a stage on the server is then a compile error in the frontend, which `npm test` catches through `tsc --noEmit`.
+
 ### End-to-end: `e2e/`
 
 | File | What it's for |
@@ -120,21 +137,22 @@ Each phase ends with `npm test` passing, which makes it a safe place to stop or 
 ### Phase 1: Skeleton and one command each
 
 1. **Python project:** add `pyproject.toml` and `.python-version`, then run `uv add` for the runtime and dev dependencies.
-2. **Backend skeleton:** `backend/app/main.py` with `GET /api/health`, plus `config.py` and `clock.py`.
-3. **Frontend:** create `frontend/` with Vite's React + TypeScript template. Install React Router, TanStack Query and Table, Recharts, dnd-kit, Radix, lucide-react, cmdk, React Hook Form, Zod, date-fns, the fontsource packages, Vitest, Testing Library and jsdom.
+2. **Backend skeleton:** `backend/app/main.py` with `GET /api/health`, plus `config.py`, `clock.py`, and `db.py` with `migrate()` and Alembic set up (`alembic.ini`, `backend/migrations/env.py`, no tables yet).
+3. **Frontend:** create `frontend/` with Vite's React + TypeScript template. Install React Router, TanStack Query and Table, Recharts, dnd-kit, Radix, lucide-react, cmdk, React Hook Form, Zod, date-fns, the fontsource packages, openapi-typescript, Vitest, Testing Library and jsdom.
 4. **Root commands:** the root `package.json` with workspaces and the scripts, `scripts/dev.mjs`, and `playwright.config.ts`.
 5. **Placeholder tests:** one pytest test, one Vitest test and one Playwright test that opens the app and sees "Dashboard".
 6. **Check:** `npm install`, `npm run dev` and `npm test` all work.
 
 ### Phase 2: Backend records and rules
 
-1. **Schema:** `db.py` with the tables, foreign keys and indexes, and `schemas.py`.
-2. **CRUD:** organizations, contacts, deals and activities, with validation and 404s. That includes the rule that a deal's contact must belong to the deal's organization (422 if not).
-3. **Stage rules:** `rules.change_stage`, used by both deal edits and moves.
-4. **Order and pipeline:** `positions.move` and `GET /api/pipeline`. A new deal goes to position 0 of its column, and the rest of the column shifts down.
+1. **Schema:** the tables, foreign keys and indexes in `db.py`, the `0001_initial` migration generated from them and checked by eye, and `schemas.py`.
+2. **CRUD:** `organizations.py`, `contacts.py`, `deals.py` and `activities.py` with their routers, with validation and 404s. That includes the rule that a deal's contact must belong to the deal's organization (422 if not).
+3. **Stage rules:** `stages.py` and `change_stage`, used by both deal edits and moves.
+4. **Order and pipeline:** `pipeline.py` (`get_board` and `move`) and its router. A new deal goes to position 0 of its column, and the rest of the column shifts down.
 5. **Deletes:** delete impact and deletes, relying on the foreign keys and checked by tests.
 6. **Activities:** timelines, done and undone, and refusing edits to stage-change entries.
-7. **Tests:** the pytest tests for all of the above, written alongside.
+7. **API types:** `openapi.py`, the `api:types` script and `test_openapi.py`, so every later API change regenerates the frontend's types.
+8. **Tests:** the pytest tests for all of the above, written alongside.
 
 ### Phase 3: Sample data and dashboard figures
 
@@ -147,7 +165,7 @@ Each phase ends with `npm test` passing, which makes it a safe place to stop or 
 ### Phase 4: Frontend foundation
 
 1. **Look:** the tokens and fonts, and the app shell with the sidebar and rail, both matching mockup 4.
-2. **Data:** the API client, types and query hooks, and the `lib/` helpers with their Vitest tests.
+2. **Data:** the API client, the generated types, one API file per area with its query keys and hooks, and the `lib/` helpers with their Vitest tests.
 3. **Shared components:** DataTable, the dialogs, toasts, chips, fields and empty states.
 4. **Stubs:** a stub page for each route, so navigation works end to end.
 
@@ -195,13 +213,15 @@ Each phase ends with `npm test` passing, which makes it a safe place to stop or 
 | Risk | What could go wrong | How we handle it |
 |---|---|---|
 | **Drag and drop** (the riskiest step) | Cards jump, drops land in the wrong place, order is lost after a refresh, or drags are flaky in end-to-end tests. | The server owns the order: every move sends `{stage, index}`, and the server renumbers the affected columns in one transaction. The client redraws optimistically and then takes the server's board. End-to-end tests drag with the mouse in small steps and check again after a reload. The "Move to stage" menu is tested separately, so keyboard users never depend on dragging. |
-| **Stage rules drifting** | A probability, close date, contact status or timeline entry is missed on one path, such as edit compared with drag. | One server function, `rules.change_stage`, which both paths call. The tests cover both paths for every rule. |
+| **Stage rules drifting** | A probability, close date, contact status or timeline entry is missed on one path, such as edit compared with drag. | One server function, `stages.change_stage`, which both paths call. The tests cover both paths for every rule. |
 | **Hand-set probability** | It's unclear whether a hand-set probability survives a stage change made in the same form. | The form refills the probability when the stage changes. The request includes a probability only if the user typed one after that, and only then does the server keep it. Won and Lost are always 100% and 0%. |
 | **Dates and "today"** | Late, overdue and Today are off by one near midnight or across time zones. | Everything is local to the one computer. Close dates and follow-up dates are plain dates, and `occurred_at` is a local date and time. `clock.today()` is used everywhere and frozen in tests. |
 | **Test isolation** | The tests change your data, or fail when `npm run dev` is running. | The tests use their own database file and their own ports (8100 and 5174). The database is reset before each end-to-end test. pytest uses a temporary database per test. |
 | **Cross-platform commands** | Something works on a Mac but fails on Windows, for example `VAR=x cmd` in npm scripts, or path separators. | No shell syntax in npm scripts: options are passed as arguments, and environment variables are set from Node (`scripts/dev.mjs` and Playwright's `webServer.env`). Paths use `pathlib` and `path.join`. |
 | **First start for a non-technical user** | `npm run dev` fails on a fresh machine. | The prerequisites are Node 24+, uv and Chrome. `STATUS.md` says "install once with `npm install`, then `npm run dev`". `dev.mjs` runs `uv sync` and opens the browser on the dashboard. |
 | **Delete rules** | Foreign key actions silently don't run in SQLite. | `PRAGMA foreign_keys=ON` on every connection, plus tests that check what's left after each kind of delete. |
+| **Changing the tables later** | A new field after launch means resetting your real data. | Alembic from the first commit. Every table change is a migration, and `test_migrations.py` fails if `db.py` and the migrations disagree. |
+| **Frontend and backend drifting** | A renamed field shows up as a blank cell instead of an error. | The frontend's types are generated from the API's OpenAPI description, and `test_openapi.py` fails if they're stale. |
 | **Contrast and brand** | New colour pairs slip below WCAG AA. | Only the tokens in the spec's colour table are used. Phase 8 checks contrast on every screen. |
 | **Offline** | The app needs the internet. | Fonts are bundled through fontsource, and there are no CDNs or external calls. The end-to-end run blocks any request that isn't to localhost. |
 | **Charts at full width** | On very wide screens, charts grow too tall or their text grows. | Recharts' `ResponsiveContainer` with fixed heights (about 280px), so the width stretches and the text stays the same size. |
@@ -235,6 +255,8 @@ Each phase ends with `npm test` passing, which makes it a safe place to stop or 
 | `test_dashboard.py` | On hand-built data with known answers, frozen at a fixed today: revenue won this month and the difference from last month, open pipeline, expected revenue, win rate, 12 monthly revenue and won/lost figures (including zero months), open pipeline by stage, funnel values and counts (including that each stage is ≥ the next and Lost is left out), follow-up groups at their edges (yesterday, today, day 7, day 8, done), and recent activity (10 newest, stage changes included). |
 | `test_seed.py` | The sample data's counts are within the spec's ranges. Every status and stage is present. Every one of the last 12 months has a win. 3–4 late deals. Follow-ups in each group. Every customer has a won deal. The data is the same twice running with the same date. Reset replaces changed data. A new database is seeded at startup. |
 | `test_validation.py` | Bad input gives 422 with a readable `detail`. Unknown ids give 404. |
+| `test_migrations.py` | A new database migrated to the latest version has exactly the tables, columns and indexes in `db.py` (Alembic's compare finds no differences, so no migration was forgotten). Migrating twice changes nothing. |
+| `test_openapi.py` | The committed `frontend/src/api/openapi.json` matches the app's OpenAPI description. |
 
 ### Frontend unit tests (Vitest, next to the code)
 
