@@ -77,3 +77,9 @@ Thumbs.db
 logs/
 *.log
 tmp/
+
+# The local database
+data/
+
+# The end-to-end tests' own database
+e2e/.data/

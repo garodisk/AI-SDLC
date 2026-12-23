@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accountable mockup 3: Colour band</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="shared.js"></script>
+<style>
+  /* Mockup 3: a narrow icon rail, a Midnight band with the headline figures, compact panels, flat cards on white columns. */
+  :root {
+    --page: #F0F4F5; --ink: #073B4C; --muted: #4E6A74; --mist: #CDD8DB; --green: #06D6A0; --green-t: #037C5C;
+    --rasp-t: #C33A5B; --cer-t: #0E7699; --line: #E2E9EB; --soft: #F4F7F8;
+    --shadow: 0 1px 2px rgb(7 59 76 / 6%), 0 4px 12px rgb(7 59 76 / 5%);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 'Instrument Sans', system-ui, sans-serif; }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  a { color: var(--cer-t); text-decoration: none; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--cer-t); outline-offset: 2px; }
+
+  .app { display: grid; grid-template-columns: 84px minmax(0, 1fr); min-height: 100vh; }
+  .rail { background: var(--ink); display: flex; flex-direction: column; align-items: center; padding: 20px 0; gap: 6px; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--green); color: var(--ink); font-weight: 700; font-size: 18px; display: grid; place-items: center; margin-bottom: 18px; }
+  .rail a { width: 68px; padding: 10px 0 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--mist); font-size: 11px; font-weight: 500; }
+  .rail a.on { background: rgb(6 214 160 / 16%); color: #fff; }
+  .rail a.on svg { color: var(--green); }
+
+  main { padding: 24px 28px 40px; max-width: 1440px; width: 100%; }
+  .band { background: var(--ink); color: var(--mist); border-radius: 18px; padding: 26px 30px 24px; margin-bottom: 20px; }
+  .band-top { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .band h1 { color: #fff; margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.015em; }
+  .band .date { color: var(--mist); }
+  .band-actions { margin-left: auto; display: flex; gap: 10px; }
+  .search { display: flex; align-items: center; gap: 8px; background: rgb(255 255 255 / 9%); border-radius: 10px; padding: 9px 14px; width: 250px; color: var(--mist); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+  .btn-primary { background: var(--green); color: var(--ink); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+  .kpi { padding: 2px 24px; }
+  .kpi:first-child { padding-left: 0; }
+  .kpi + .kpi { background: linear-gradient(rgb(205 216 219 / 22%), rgb(205 216 219 / 22%)) left / 1px 100% no-repeat; }
+  .kpi .lbl { font-size: 13px; color: var(--mist); }
+  .kpi .num { font-family: 'JetBrains Mono', monospace; font-size: 34px; font-weight: 500; color: #fff; letter-spacing: -0.02em; margin: 4px 0 2px; }
+  .kpi .sub { font-size: 12.5px; color: var(--mist); }
+  .kpi .sub.up { color: var(--green); font-weight: 600; display: flex; gap: 6px; align-items: center; }
+  .band-stage { margin-top: 24px; }
+  .band-bar { display: flex; height: 12px; gap: 3px; border-radius: 6px; overflow: hidden; }
+  .band-leg { display: flex; gap: 3px; margin-top: 10px; font-size: 12px; }
+  .band-leg div { min-width: 0; }
+  .band-leg b { color: #fff; font-weight: 600; display: block; }
+  .band-leg .mono { color: var(--mist); }
+
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 20px; }
+  .panel { background: #fff; border-radius: 14px; box-shadow: var(--shadow); padding: 22px; min-width: 0; }
+  .panel h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .c4 { grid-column: span 4; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
+  .tall { grid-row: span 2; }
+  .chart { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: end; height: 190px; }
+  .step { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+  .step-bar { border-radius: 8px 8px 4px 4px; }
+  .step-lbl { margin-top: 8px; font-size: 12px; font-weight: 600; }
+  .step-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .step-conv { font-size: 11px; color: var(--muted); }
+
+  .fu-group + .fu-group { margin-top: 16px; }
+  .fu-head { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 6px; }
+  .fu-count { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--soft); border-radius: 6px; padding: 1px 7px; }
+  .fu-count.is-overdue { background: var(--rasp-t); color: #fff; }
+  .fu-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .fu { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: start; background: var(--soft); border-radius: 10px; padding: 10px 12px; }
+  .fu-check { width: 18px; height: 18px; border-radius: 5px; background: #fff; box-shadow: inset 0 0 0 2px #9FB2B8; margin-top: 1px; }
+  .fu-text { font-weight: 500; line-height: 1.3; }
+  .fu-for { font-size: 12px; }
+  .fu-date { font-size: 11.5px; color: var(--muted); }
+  .fu-date.is-overdue { color: var(--rasp-t); font-weight: 600; }
+
+  .act-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 32px; }
+  .act { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 8px 0; }
+  .act-icon { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; }
+  .act-text { font-weight: 500; }
+  .act-meta { display: flex; gap: 8px; font-size: 12px; color: var(--muted); }
+
+  /* Pipeline */
+  .band-stats { display: flex; gap: 40px; }
+  .board { display: grid; grid-template-columns: repeat(6, minmax(196px, 1fr)); gap: 14px; overflow-x: auto; }
+  .col { background: #fff; border-radius: 14px; box-shadow: var(--shadow); padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 300px); overflow: hidden; }
+  .col > * { flex-shrink: 0; }
+  .col-head { padding: 0 4px 8px; }
+  .col-title { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .col-pill { height: 6px; border-radius: 3px; margin: 0 4px 10px; }
+  .col-count { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); }
+  .col-add { margin-left: auto; width: 26px; height: 26px; border-radius: 8px; border: 0; background: var(--soft); display: grid; place-items: center; cursor: pointer; }
+  .col-sums { display: flex; gap: 12px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+  .col-sums b { color: var(--ink); font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+  .card { background: var(--soft); border-radius: 10px; padding: 11px 12px; }
+  .card-top { display: flex; justify-content: space-between; gap: 8px; }
+  .card h4 { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+  .icon-btn { border: 0; background: none; color: var(--muted); padding: 0; height: 18px; cursor: pointer; }
+  .card-org { color: var(--muted); font-size: 12px; }
+  .card-figs { display: flex; justify-content: space-between; margin: 8px 0 6px; }
+  .card-val { font-weight: 600; font-size: 14px; }
+  .card-prob { color: var(--muted); font-size: 12px; }
+  .card-foot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .card-date { display: inline-flex; gap: 5px; align-items: center; }
+  .card.is-late { background: #FCE8ED; }
+  .is-late .card-date { color: #A52F4C; font-weight: 600; }
+  .tag-late { background: #A52F4C; color: #fff; border-radius: 6px; padding: 1px 7px; font-size: 11px; font-weight: 600; }
+  .avatar { margin-left: auto; width: 24px; height: 24px; border-radius: 8px; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 10px; font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="nav"></nav>
+  <main>
+    <section id="dashboard"></section>
+    <section id="pipeline" hidden></section>
+  </main>
+</div>
+<script>
+const M = Mock;
+document.getElementById('nav').innerHTML = '<div class="logo" aria-label="Accountable">A</div>' +
+  M.nav.map(n => `<a href="#${n.key}" data-k="${n.key}">${M.icon(n.icon, 20)}${n.key === 'orgs' ? 'Orgs' : n.label}</a>`).join('');
+
+const actions = `<div class="band-actions"><div class="search">${M.icon('search', 16)}Search</div><button class="btn btn-primary">${M.icon('plus', 16)}New deal</button></div>`;
+const stageBand = `<div class="band-stage">
+  <div class="band-bar">${M.byStage.map(s => `<span style="flex:${s.value};background:${s.key === 'Negotiation' ? '#CDD8DB' : s.fill}"></span>`).join('')}</div>
+  <div class="band-leg">${M.byStage.map(s => `<div style="flex:${s.value}"><b>${s.key}</b><span class="mono">${M.money(s.value)} · ${s.count}</span></div>`).join('')}</div></div>`;
+
+// Conversion from one stage to the next, by value.
+const conv = M.funnel.map((f, i) => i ? Math.round(f.value / M.funnel[i - 1].value * 100) : null);
+
+document.getElementById('dashboard').innerHTML = `
+  <div class="band">
+    <div class="band-top"><h1>Dashboard</h1><span class="date">${M.todayLong}</span>${actions}</div>
+    <div class="kpis">${M.kpis.map(k => `<div class="kpi"><div class="lbl">${k.label}</div><div class="num">${k.value}</div><div class="sub${k.up ? ' up' : ''}">${k.up ? M.icon('up', 14) : ''}${k.sub}</div></div>`).join('')}</div>
+    ${stageBand}
+  </div>
+  <div class="grid">
+    <div class="panel c8">
+      <div class="panel-head"><h2>Revenue won</h2><span class="hint">Last 12 months, USD</span></div>
+      ${M.lineChart({ w: 820, h: 250, tagBg: '#06D6A0', tagText: '#073B4C' })}
+    </div>
+    <div class="panel c4 tall">
+      <div class="panel-head"><h2>Follow-ups</h2><span class="hint">8 open</span></div>
+      ${M.followUpList()}
+    </div>
+    <div class="panel c4">
+      <div class="panel-head"><h2>Sales funnel</h2><span class="hint">Last 12 months</span></div>
+      <div class="steps">${M.funnel.map((f, i) => `<div class="step">
+        <div class="step-bar" style="height:${f.pct}%;background:${f.fill}"></div>
+        <div class="step-lbl">${f.key}</div><div class="step-val">${M.short(f.value)}</div>
+        <div class="step-conv">${i ? conv[i] + '% of ' + M.funnel[i - 1].key : f.count + ' deals'}</div></div>`).join('')}</div>
+    </div>
+    <div class="panel c4">
+      <div class="panel-head"><h2>Won and lost</h2><div class="legend"><span><i style="background:#06D6A0"></i>Won</span><span><i style="background:#B7C5CA"></i>Lost</span></div></div>
+      ${M.barChart({ w: 420, h: 250 })}
+    </div>
+    <div class="panel c12">
+      <div class="panel-head"><h2>Recent activity</h2><a class="hint" href="#">All activity</a></div>
+      ${M.activityList(10)}
+    </div>
+  </div>`;
+
+const col = (s, cards, count, value, expected, open) => `
+  <div class="col">
+    <div class="col-pill" style="background:${s.fill}"></div>
+    <div class="col-head">
+      <div class="col-title">${s.key}<span class="col-count">${count}</span><button class="col-add" aria-label="Add a deal in ${s.key}">${M.icon('plus', 15)}</button></div>
+      <div class="col-sums"><span><b>${M.money(value)}</b></span>${open ? `<span>Expected <b>${M.money(expected)}</b></span>` : ''}</div>
+    </div>
+    ${cards}
+  </div>`;
+
+document.getElementById('pipeline').innerHTML = `
+  <div class="band">
+    <div class="band-top"><h1>Pipeline</h1>${actions}</div>
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Open value</div><div class="num">${M.money(M.openValue)}</div><div class="sub">${M.openDeals.length} open deals</div></div>
+      <div class="kpi"><div class="lbl">Expected revenue</div><div class="num">${M.money(M.expected)}</div><div class="sub">Value × probability of close</div></div>
+      <div class="kpi"><div class="lbl">Late deals</div><div class="num">3</div><div class="sub">Past their expected close date</div></div>
+      <div class="kpi"><div class="lbl">Won this month</div><div class="num">${M.money(M.revenue[11])}</div><div class="sub up">${M.icon('up', 14)}2 deals</div></div>
+    </div>
+  </div>
+  <div class="board">
+    ${M.byStage.map(s => col(s, s.deals.map(M.card).join(''), s.count, s.value, s.expected, true)).join('')}
+    ${['Won', 'Lost'].map(k => col(M.stage(k), M.closed[k].cards.map(M.card).join(''), M.closed[k].count, M.closed[k].value, 0, false)).join('')}
+  </div>`;
+
+function show() {
+  const v = location.hash === '#pipeline' ? 'pipeline' : 'dashboard';
+  document.getElementById('dashboard').hidden = v !== 'dashboard';
+  document.getElementById('pipeline').hidden = v !== 'pipeline';
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.k === v));
+}
+addEventListener('hashchange', show); show();
+</script>
+</body>
+</html>

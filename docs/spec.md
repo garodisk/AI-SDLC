@@ -18,6 +18,25 @@ Each concern came with a proposed answer, and all of them were agreed on 23 Dec 
 10. **Dragging cards isn't possible by keyboard alone.** **Agreed:** use a drag-and-drop library with keyboard support (dnd-kit), and also give each card a "Move to stage" menu, so moving a deal never depends on a mouse.
 11. **Success criterion 11 ("would really use it every day") can't be tested automatically.** **Agreed:** you judge it at the end of the Test stage, after the hands-on walkthrough in criterion 8. Anything that stops you using it daily goes into `docs/STATUS.md` as a known issue or next step.
 
+## Chosen design
+
+From the three mockups in `docs/mockups/`, the design combines two of them. It's drawn as `docs/mockups/4-chosen.html`, with screenshots beside it. On 23 Dec 2026 you chose:
+
+- **The dashboard and app shell of mockup 1 (Midnight rail).** It has the Midnight sidebar, four headline tiles, the revenue chart beside the stage list, the horizontal funnel, and the follow-ups and recent activity panels.
+- **The pipeline of mockup 3 (Colour band).** It has a Midnight band of headline figures, white columns topped by a stage colour bar, flat cards, and late cards tinted pink.
+
+**Why:**
+- You liked mockup 1's dashboard best.
+- You preferred mockup 3's pipeline.
+- You don't want the board to scroll sideways.
+- You want every page to use the full width of the Chrome window, left to right.
+
+**What that changes from the original spec:**
+- **Full width:** the content is no longer capped at 1440px.
+- **Sidebar:** below 1440px it shrinks to an icon rail, so all six pipeline columns fit on a 1280px screen.
+
+Where this spec and the mockup differ, this spec wins. The mockup is the reference for the look.
+
 ## Scope
 
 In the MVP: the five sections, the four kinds of record and the behaviour described below, sample data, one command to start and one to reset.
@@ -120,12 +139,12 @@ After deleting from a record's own page, the app goes back to that section's tab
 
 ### App shell
 
-- A fixed **sidebar** on the left, 232px wide, on a Midnight background:
+- A fixed **sidebar** on the left, on a Midnight background. It's 232px wide when the window is 1440px or wider. Below that, it becomes a 72px icon rail with the same links, each with a tooltip and an accessible label. It contains:
   - The "Accountable" wordmark at the top.
   - Links to the five sections, with Lucide icons, in this order: Dashboard, Pipeline, Deals, Contacts, Organizations.
   - The current section has a Sea Green marker and Sea Green icon. Sidebar text is Sea Mist.
 - A **main area** on the page background, with each page's title (H1) at the top left and its main action at the top right, such as "New deal".
-- The content is up to 1440px wide, centred on bigger screens.
+- The content fills the full width of the window, with 32px padding (24px when the sidebar is a rail). Nothing on any page scrolls sideways at 1280px or wider.
 - **Routes:** `/` (dashboard), `/pipeline`, `/deals`, `/deals/:id`, `/contacts`, `/contacts/:id`, `/organizations`, `/organizations/:id`. The browser's Back button works throughout, and every page has its own URL that survives a refresh.
 
 ### Dashboard (`/`)
@@ -153,18 +172,26 @@ Every figure is worked out from the live data, so marking a deal won or adding a
 
 ### Pipeline (`/pipeline`)
 
-- **Header:** the title, then two summary figures for all open deals, the **Open value** and the **Expected revenue**. The "New deal" button sits on the right.
-- **Board:** six columns side by side (New, Qualified, Proposal, Negotiation, Won, Lost). Each is about 260px wide, and the board scrolls sideways if the window is narrower than all six.
+- **Header:** a Midnight band, rounded like a panel, with "Pipeline" in white, the search box and the "New deal" button. Below them, it has four figures in white JetBrains Mono, with Sea Mist labels and captions:
+  - **Open value**, with the number of open deals.
+  - **Expected revenue**.
+  - **Late deals**, how many are past their expected close date.
+  - **Won this month**, with how many deals.
+- **Board:**
+  - Six columns side by side (New, Qualified, Proposal, Negotiation, Won, Lost), sharing the full width equally. The board never scrolls sideways.
+  - At 1280px wide each column is about 180px.
+  - The board fills the rest of the window's height, and each column scrolls up and down on its own when its cards don't fit.
+  - Each column is a white panel with a 6px bar in its stage colour across the top.
 - **Column header:**
-  - A stage colour dot, the stage name, and the number of deals.
-  - For open stages, the column's total value and its expected revenue.
-  - For Won and Lost, just the total value, since they have no expected revenue.
+  - The stage name and the number of deals.
+  - For open stages, the column's total value with its expected revenue on the line below.
+  - For Won and Lost, the total value and "All time", since they have no expected revenue.
   - A "+" button that opens the new deal form with that stage already chosen.
-- **Card** (white, rounded, soft shadow):
+- **Card** (flat, `#F4F7F8` on the white column, rounded 10px, no shadow until it's picked up):
   - The deal name (semibold) and organization name (muted).
   - The value (JetBrains Mono) and probability.
-  - The close date, and the main contact's initials in a small circle.
-  - A **late** card has a Raspberry "Late" tag, and its close date is in the Raspberry text shade.
+  - The close date, and the main contact's initials in a small rounded square.
+  - A **late** card is tinted pink (`#FCE8ED`). It has a "Late" tag in white on `#A52F4C`, and its close date is in `#A52F4C`. That pairing is 5.76:1, which passes AA.
   - Clicking a card opens the deal's page.
   - Each card has a "⋯" menu with "Move to stage" options, Edit and Delete, so everything can be done by keyboard (concern 10).
 - **Dragging:**
@@ -279,6 +306,7 @@ Brand colours are used as fills. Text shades are for text, icons, chart lines, f
 | Coral | `#F78C6B` (Midnight text) | `#A05A45` | Proposal |
 | Cerulean | `#118AB2`, Midnight text only on light tints | `#0E7699` (white text) | New, Email, links, information |
 | Raspberry | `#EF476F`, Midnight text only on light tints | `#C33A5B` (white text) | Late, overdue, delete, errors |
+| Late card | `#FCE8ED` | `#A52F4C` | Late cards on the pipeline, with their date and Late tag |
 | Midnight | `#073B4C` | — | Body text, Negotiation, sidebar |
 | Sea Mist | `#CDD8DB` | — | Text on the sidebar |
 | Grey | `#B7C5CA` (Midnight text) | — | Lost |
