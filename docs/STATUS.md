@@ -4,6 +4,7 @@ Working on the MVP on the `mvp` branch.
 
 - **Plan:** done. `docs/intent.md` was updated after an interview, adding the business behind the sample data, what deleting each record does to linked records, stage probabilities, what moving a deal to Won or Lost changes, which timelines show which activities, the dashboard's 12-month window, sample data size and relative dates, Chrome at 1280px and wider, and success criteria for speed, keyboard use, contrast and daily use.
 - **Design:** `docs/spec.md` written: requirements, screens, look and feel, sample data and technical design, with 11 concerns at the top, all agreed as proposed. `docs/TECH_STACK.md` now names the frontend libraries, the bundled fonts and Chrome as the supported browser.
-- **Next:** make three mockups of the dashboard and pipeline.
+- **Design, mockups:** three directions in `docs/mockups/`, each an HTML file with a dashboard and a pipeline screenshot: `1-midnight-rail`, `2-ledger` and `3-colour-band`. They share their sample figures through `shared.js`.
+- **Next:** choose a mockup and record the choice and the reasons in `docs/spec.md`.
 
 The app hasn't been built yet, so there's nothing to run.

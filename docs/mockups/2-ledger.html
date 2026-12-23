@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accountable mockup 2: Ledger</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="shared.js"></script>
+<style>
+  /* Mockup 2: a top bar instead of a sidebar, a wide hero panel with one big number, and stage-tinted pipeline columns. */
+  :root {
+    --page: #F0F4F5; --ink: #073B4C; --muted: #4E6A74; --green: #06D6A0; --green-t: #037C5C;
+    --rasp-t: #C33A5B; --cer-t: #0E7699; --line: #E2E9EB;
+    --shadow: 0 1px 2px rgb(7 59 76 / 5%), 0 8px 24px rgb(7 59 76 / 6%);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 'Instrument Sans', system-ui, sans-serif; }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  a { color: var(--cer-t); text-decoration: none; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--cer-t); outline-offset: 2px; }
+
+  .top { background: #fff; box-shadow: 0 2px 12px rgb(7 59 76 / 6%); position: sticky; top: 0; z-index: 5; }
+  .top-in { max-width: 1360px; margin: 0 auto; height: 68px; padding: 0 32px; display: flex; align-items: center; gap: 36px; }
+  .brand { font-weight: 700; font-size: 20px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+  .brand b { width: 12px; height: 12px; border-radius: 50%; background: var(--green); box-shadow: 14px 0 0 #FFC145, 28px 0 0 #F78C6B; margin-right: 30px; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs a { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; color: var(--ink); font-weight: 500; }
+  .tabs a svg { color: var(--muted); }
+  .tabs a.on { background: var(--ink); color: #fff; }
+  .tabs a.on svg { color: var(--green); }
+  .top-right { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+  .search { display: flex; align-items: center; gap: 8px; background: var(--page); border-radius: 999px; padding: 8px 16px; width: 260px; color: var(--muted); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 600; cursor: pointer; }
+  .btn-primary { background: var(--green); color: var(--ink); }
+
+  main { max-width: 1360px; margin: 0 auto; padding: 36px 32px 56px; }
+  .eyebrow { color: var(--muted); font-size: 13px; font-weight: 500; }
+  h1 { margin: 2px 0 0; font-size: 28px; font-weight: 600; letter-spacing: -0.015em; }
+  .tagline { font-family: 'Instrument Serif', serif; font-style: italic; font-size: 26px; color: var(--muted); margin: 0; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 28px; gap: 24px; }
+
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; }
+  .panel { background: #fff; border-radius: 16px; box-shadow: var(--shadow); padding: 28px; min-width: 0; }
+  .panel h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  .panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .c5 { grid-column: span 5; } .c7 { grid-column: span 7; } .c12 { grid-column: span 12; }
+
+  .hero { display: grid; grid-template-columns: 340px 1fr; gap: 40px; padding: 32px; }
+  .hero-big .lbl { color: var(--muted); font-weight: 500; }
+  .hero-big .num { font-family: 'JetBrains Mono', monospace; font-size: 46px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0 6px; }
+  .delta { display: inline-flex; align-items: center; gap: 6px; background: #D2F8EE; color: var(--green-t); font-weight: 600; font-size: 13px; padding: 4px 10px; border-radius: 999px; }
+  .hero-stats { display: grid; gap: 22px; margin-top: 34px; }
+  .stat .lbl { color: var(--muted); font-size: 13px; }
+  .stat .num { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 500; }
+  .stat .sub { color: var(--muted); font-size: 12px; }
+  .chart { width: 100%; height: auto; display: block; }
+
+  .strip { display: flex; gap: 6px; height: 28px; }
+  .strip div { border-radius: 10px; display: flex; align-items: center; padding: 0 14px; font-weight: 600; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; }
+  .strip-legend { display: flex; gap: 6px; margin-top: 12px; }
+  .strip-legend div { min-width: 0; }
+  .strip-legend .nm { font-weight: 600; }
+  .strip-legend .v { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+  .strip-legend .e { color: var(--muted); font-size: 12px; }
+
+  .funnel { display: grid; gap: 4px; }
+  .fz { display: grid; grid-template-columns: 1fr 150px; align-items: center; gap: 18px; }
+  .fz-shape { height: 46px; display: flex; align-items: center; justify-content: center; margin: 0 auto; }
+  .fz-shape span { font-weight: 600; font-size: 13px; }
+  .fz-val { font-family: 'JetBrains Mono', monospace; font-size: 14px; }
+  .fz-val small { display: block; color: var(--muted); font: 12px 'Instrument Sans', sans-serif; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+  .fu-wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .fu-group { background: var(--page); border-radius: 12px; padding: 14px; }
+  .fu-head { display: flex; align-items: center; justify-content: space-between; font-weight: 600; margin-bottom: 6px; }
+  .fu-count { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #fff; border-radius: 999px; padding: 1px 9px; }
+  .fu-count.is-overdue { background: var(--rasp-t); color: #fff; }
+  .fu-group ul, .act-list { list-style: none; margin: 0; padding: 0; }
+  .fu { display: grid; grid-template-columns: 18px 1fr; gap: 4px 10px; background: #fff; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+  .fu-check { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 2px #9FB2B8; margin-top: 1px; }
+  .fu-text { font-weight: 500; line-height: 1.3; }
+  .fu-for { font-size: 12px; }
+  .fu-date { grid-column: 2; font-size: 11.5px; color: var(--muted); }
+  .fu-date.is-overdue { color: var(--rasp-t); font-weight: 600; }
+
+  .act-list { position: relative; }
+  .act-list::before { content: ''; position: absolute; left: 14px; top: 16px; bottom: 16px; width: 2px; background: var(--line); }
+  .act { position: relative; display: grid; grid-template-columns: 30px 1fr; gap: 14px; padding: 7px 0; }
+  .act-icon { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 4px #fff; }
+  .act-text { font-weight: 500; }
+  .act-meta { display: flex; gap: 8px; font-size: 12px; color: var(--muted); }
+
+  /* Pipeline */
+  .pipe-sum { display: flex; gap: 48px; align-items: center; padding: 22px 28px; margin-bottom: 24px; }
+  .pipe-sum .stat .num { font-size: 26px; }
+  .pipe-sum .mini { flex: 1; }
+  .mini-bar { display: flex; height: 10px; gap: 3px; border-radius: 5px; overflow: hidden; }
+  .mini-leg { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .board { display: grid; grid-template-columns: repeat(6, minmax(200px, 1fr)); gap: 14px; overflow-x: auto; }
+  .col { border-radius: 16px; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; height: 760px; overflow: hidden; }
+  .col > * { flex-shrink: 0; }
+  .col-head { padding: 2px 4px 6px; }
+  .col-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+  .col-count { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: rgb(255 255 255 / 75%); border-radius: 999px; padding: 0 8px; font-weight: 500; }
+  .col-add { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #fff; display: grid; place-items: center; cursor: pointer; }
+  .col-total { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 500; margin-top: 6px; }
+  .col-exp { font-size: 12px; color: var(--ink); opacity: .85; }
+  .card { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 2px rgb(7 59 76 / 8%); }
+  .card-top { display: flex; justify-content: space-between; gap: 8px; }
+  .card h4 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .icon-btn { border: 0; background: none; color: var(--muted); padding: 0; height: 18px; cursor: pointer; }
+  .card-org { color: var(--muted); font-size: 12.5px; }
+  .card-figs { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 8px; }
+  .card-val { font-weight: 600; font-size: 15px; }
+  .card-prob { color: var(--muted); font-size: 12px; }
+  .card-foot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .card-date { display: inline-flex; gap: 5px; align-items: center; }
+  .is-late .card-date { color: var(--rasp-t); font-weight: 600; }
+  .tag-late { background: var(--rasp-t); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 600; }
+  .avatar { margin-left: auto; width: 24px; height: 24px; border-radius: 50%; background: #E2E9EB; color: var(--ink); display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand"><b></b>Accountable</div>
+  <nav class="tabs" id="nav"></nav>
+  <div class="top-right"><div class="search"></div><button class="btn btn-primary" id="new"></button></div>
+</div></header>
+<main>
+  <section id="dashboard"></section>
+  <section id="pipeline" hidden></section>
+</main>
+<script>
+const M = Mock;
+document.getElementById('nav').innerHTML = M.nav.map(n => `<a href="#${n.key}" data-k="${n.key}">${M.icon(n.icon, 16)}${n.label}</a>`).join('');
+document.querySelector('.search').innerHTML = M.icon('search', 16) + 'Search';
+document.getElementById('new').innerHTML = M.icon('plus', 16) + 'New deal';
+
+
+document.getElementById('dashboard').innerHTML = `
+  <div class="head">
+    <div><div class="eyebrow">${M.todayLong}</div><h1>Dashboard</h1></div>
+    <p class="tagline">December is your best month this year.</p>
+  </div>
+  <div class="grid">
+    <div class="panel c12 hero">
+      <div>
+        <div class="hero-big"><div class="lbl">Revenue won this month</div><div class="num">${M.kpis[0].value}</div>
+          <span class="delta">${M.icon('up', 14)}${M.kpis[0].sub}</span></div>
+        <div class="hero-stats">${M.kpis.slice(1).map(k => `<div class="stat"><div class="lbl">${k.label}</div><div class="num">${k.value}</div><div class="sub">${k.sub}</div></div>`).join('')}</div>
+      </div>
+      <div>
+        <div class="panel-head"><h2>Revenue won, last 12 months</h2><span class="hint">USD</span></div>
+        ${M.lineChart({ w: 860, h: 330, areaTop: 0.45 })}
+      </div>
+    </div>
+
+    <div class="panel c12">
+      <div class="panel-head"><h2>Open pipeline by stage</h2><span class="hint">${M.openDeals.length} open deals · ${M.money(M.openValue)} · ${M.money(M.expected)} expected</span></div>
+      <div class="strip">${M.byStage.map(s => `<div style="flex:${s.value};background:${s.fill}"></div>`).join('')}</div>
+      <div class="strip-legend">${M.byStage.map(s => `<div style="flex:${s.value}"><div class="nm">${s.key}</div><div class="v">${M.money(s.value)}</div><div class="e">${s.count} deals</div><div class="e">${M.money(s.expected)} expected</div></div>`).join('')}</div>
+    </div>
+
+    <div class="panel c5">
+      <div class="panel-head"><h2>Sales funnel</h2><span class="hint">Value reaching each stage</span></div>
+      <div class="funnel">${M.funnel.map((f, i) => {
+        const w = f.pct, wn = M.funnel[i + 1]?.pct ?? f.pct - 8, inset = (w - wn) / 2 / w * 100;
+        return `<div class="fz">
+          <div class="fz-shape" style="width:${w}%;background:${f.fill};clip-path:polygon(0 0,100% 0,${100 - inset}% 100%,${inset}% 100%)"></div>
+          <div class="fz-val">${M.money(f.value)}<small>${f.key} · ${f.pct}% · ${f.count} deals</small></div></div>`;
+      }).join('')}</div>
+    </div>
+    <div class="panel c7">
+      <div class="panel-head"><h2>Deals won and lost</h2><div class="legend"><span><i style="background:#06D6A0"></i>Won</span><span><i style="background:#B7C5CA"></i>Lost</span></div></div>
+      ${M.barChart({ w: 680, h: 290 })}
+    </div>
+
+    <div class="panel c7">
+      <div class="panel-head"><h2>Follow-ups</h2><span class="hint">Tick one to mark it done</span></div>
+      <div class="fu-wrap">${M.followUpList()}</div>
+    </div>
+    <div class="panel c5">
+      <div class="panel-head"><h2>Recent activity</h2></div>
+      ${M.activityList(8)}
+    </div>
+  </div>`;
+
+const col = (s, cards, count, value, expected, open) => `
+  <div class="col" style="background:${s.tint}">
+    <div class="col-head">
+      <div class="col-title"><span style="width:10px;height:10px;border-radius:50%;background:${s.fill}"></span>${s.key}<span class="col-count">${count}</span>
+        <button class="col-add" aria-label="Add a deal in ${s.key}">${M.icon('plus', 15)}</button></div>
+      <div class="col-total">${M.money(value)}</div>
+      <div class="col-exp">${open ? M.money(expected) + ' expected' : (s.key === 'Won' ? 'Won, all time' : 'Lost, all time')}</div>
+    </div>
+    ${cards}
+  </div>`;
+
+document.getElementById('pipeline').innerHTML = `
+  <div class="head">
+    <div><div class="eyebrow">Drag a card to change its stage</div><h1>Pipeline</h1></div>
+  </div>
+  <div class="panel pipe-sum">
+    <div class="stat"><div class="lbl">Open value</div><div class="num">${M.money(M.openValue)}</div></div>
+    <div class="stat"><div class="lbl">Expected revenue</div><div class="num">${M.money(M.expected)}</div></div>
+    <div class="stat"><div class="lbl">Late deals</div><div class="num" style="color:var(--rasp-t)">3</div></div>
+    <div class="mini"><div class="mini-bar">${M.byStage.map(s => `<span style="flex:${s.value};background:${s.fill}"></span>`).join('')}</div>
+      <div class="mini-leg">${M.byStage.map(s => `<span>${s.key} ${M.short(s.value)}</span>`).join('')}</div></div>
+  </div>
+  <div class="board">
+    ${M.byStage.map(s => col(s, s.deals.map(M.card).join(''), s.count, s.value, s.expected, true)).join('')}
+    ${['Won', 'Lost'].map(k => col(M.stage(k), M.closed[k].cards.map(M.card).join(''), M.closed[k].count, M.closed[k].value, 0, false)).join('')}
+  </div>`;
+
+function show() {
+  const v = location.hash === '#pipeline' ? 'pipeline' : 'dashboard';
+  document.getElementById('dashboard').hidden = v !== 'dashboard';
+  document.getElementById('pipeline').hidden = v !== 'pipeline';
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.k === v));
+}
+addEventListener('hashchange', show); show();
+</script>
+</body>
+</html>
