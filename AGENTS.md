@@ -15,15 +15,28 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 
 Only read the current change's folder, the one named after the branch you're on. The other folders are history: what's still true from them is already in `docs/spec.md`. A change updates `docs/spec.md` so it describes the product as it will be once the change is merged.
 
-## Testing
+## Checks and testing
 
-Run `npm test` from the repo root before you call any piece of work done, and fix failures until it passes.
+Run `npm run check` from the repo root before you call any piece of work done, and fix what it finds until it passes. Never weaken a rule to make it pass: if a rule doesn't suit the project, ask first.
 
-It runs every suite, even after one fails, then prints a summary and exits with 1 if any failed:
+It runs every check, even after one fails, then prints a summary and exits with 1 if any failed:
+
+- Prettier and ESLint for the frontend (the recommended TypeScript, React Hooks and accessibility rules)
+- `ruff format` and `ruff check` for the backend
+- a cyclomatic complexity of at most 15 per function, from ESLint's `complexity` rule and ruff's C901 rule
+- `tsc` for the frontend and `ty` for the backend
+- gitleaks across the files and the history (the git-ignored `.env` is allowed, see `.gitleaks.toml`)
+- `npm test`, with unit test coverage of at least 80% for the frontend and for the backend
+
+While you work, `npm run check:quick` runs the same checks without the end-to-end tests, and `npm run format` fixes the formatting.
+
+`npm test` runs every suite, even after one fails, then prints a summary and exits with 1 if any failed:
 
 - `npm run test:api`: the backend unit tests (pytest, `backend/tests/`)
 - `npm run test:web`: the frontend type check and unit tests (tsc and Vitest, `frontend/src/**/*.test.ts(x)`)
 - `npm run test:e2e`: the end-to-end tests (Playwright in Google Chrome, `e2e/`)
+
+The two unit test suites fail if their coverage is under 80%.
 
 The end-to-end tests start their own API and web servers, with their own database and ports (8100 and 5174), so they can run while `npm run dev` is running and they never touch your data.
 

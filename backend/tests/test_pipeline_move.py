@@ -38,7 +38,10 @@ def test_move_within_a_column(client, board):
     assert column(client, "new") == (["a", "b", "c"], [0, 1, 2])
 
 
-@pytest.mark.parametrize("index,expected", [(0, ["b", "e", "d"]), (1, ["e", "b", "d"]), (2, ["e", "d", "b"]), (99, ["e", "d", "b"])])
+@pytest.mark.parametrize(
+    "index,expected",
+    [(0, ["b", "e", "d"]), (1, ["e", "b", "d"]), (2, ["e", "d", "b"]), (99, ["e", "d", "b"])],
+)
 def test_move_to_another_column(client, board, index, expected):
     move(client, board["b"], "qualified", index)
     assert column(client, "qualified") == (expected, [0, 1, 2])
@@ -65,8 +68,19 @@ def test_totals(client, make):
     make.deal(org, "l1", stage="lost", value=9000)
     board = client.get("/api/pipeline").json()
     cols = {c["stage"]: c for c in board["columns"]}
-    assert [c["stage"] for c in board["columns"]] == ["new", "qualified", "proposal", "negotiation", "won", "lost"]
-    assert (cols["new"]["count"], cols["new"]["value"], cols["new"]["expected_revenue"]) == (2, 40000, 4000)
+    assert [c["stage"] for c in board["columns"]] == [
+        "new",
+        "qualified",
+        "proposal",
+        "negotiation",
+        "won",
+        "lost",
+    ]
+    assert (cols["new"]["count"], cols["new"]["value"], cols["new"]["expected_revenue"]) == (
+        2,
+        40000,
+        4000,
+    )
     assert cols["proposal"]["expected_revenue"] == 10000
     assert cols["won"]["value"] == 57000 and cols["won"]["expected_revenue"] == 0
     assert board["open_count"] == 3 and board["open_value"] == 60000
@@ -84,8 +98,14 @@ def test_a_move_changes_totals(client, board):
 
 def test_bad_moves(client, board):
     assert client.post("/api/deals/999/move", json={"stage": "new", "index": 0}).status_code == 404
-    assert client.post(f"/api/deals/{board['a']}/move", json={"stage": "done", "index": 0}).status_code == 422
-    assert client.post(f"/api/deals/{board['a']}/move", json={"stage": "new", "index": -1}).status_code == 422
+    assert (
+        client.post(f"/api/deals/{board['a']}/move", json={"stage": "done", "index": 0}).status_code
+        == 422
+    )
+    assert (
+        client.post(f"/api/deals/{board['a']}/move", json={"stage": "new", "index": -1}).status_code
+        == 422
+    )
 
 
 def test_edit_to_a_new_stage_puts_the_card_on_top(client, board):

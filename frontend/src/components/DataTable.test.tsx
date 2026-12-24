@@ -4,7 +4,13 @@ import { vi } from 'vitest';
 import { renderWithApp } from '../test/render';
 import { columnsFor, DataTable, numeric } from './DataTable';
 
-interface Row { id: number; name: string; city: string; value: number; date: string }
+interface Row {
+  id: number;
+  name: string;
+  city: string;
+  value: number;
+  date: string;
+}
 
 const column = columnsFor<Row>();
 const columns = [
@@ -22,12 +28,23 @@ const rows: Row[] = [
 function setup() {
   const handlers = { onOpen: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn() };
   renderWithApp(
-    <DataTable label="Things" data={rows} columns={columns} initialSort={[{ id: 'name', desc: false }]} rowLabel={(r) => r.name} {...handlers} />,
+    <DataTable
+      label="Things"
+      data={rows}
+      columns={columns}
+      initialSort={[{ id: 'name', desc: false }]}
+      rowLabel={(r) => r.name}
+      {...handlers}
+    />,
   );
   return handlers;
 }
 
-const names = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0].textContent);
+const names = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell')[0].textContent);
 
 describe('DataTable', () => {
   it('sorts text ignoring case, by default ascending', () => {
@@ -40,10 +57,16 @@ describe('DataTable', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /Value/ }));
     expect(names()).toEqual(['beta', 'gamma', 'Alpha']);
-    expect(screen.getByRole('columnheader', { name: /Value/ })).toHaveAttribute('aria-sort', 'ascending');
+    expect(screen.getByRole('columnheader', { name: /Value/ })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    );
     await user.click(screen.getByRole('button', { name: /Value/ }));
     expect(names()).toEqual(['Alpha', 'gamma', 'beta']);
-    expect(screen.getByRole('columnheader', { name: /Value/ })).toHaveAttribute('aria-sort', 'descending');
+    expect(screen.getByRole('columnheader', { name: /Value/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
     await user.click(screen.getByRole('button', { name: /Date/ }));
     expect(names()).toEqual(['Alpha', 'gamma', 'beta']);
   });

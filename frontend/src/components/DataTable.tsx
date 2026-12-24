@@ -11,7 +11,7 @@ import {
   sortFn_text,
   tableFeatures,
   useTable,
-  type ColumnDef,
+  type ColumnHelper,
   type RowData,
   type SortFn,
   type SortingState,
@@ -31,7 +31,15 @@ export const tableFeaturesUsed = tableFeatures({
 });
 
 type Features = typeof tableFeaturesUsed;
-export type TableColumn<Row extends RowData> = ColumnDef<Features, Row, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/**
+ * A column of any value type, so text, number and date columns can share one array.
+ * A column's type depends on its value type in both directions, so no single one
+ * fits them all; this is the type TanStack's own `columns` helper gives them.
+ */
+export type TableColumn<Row extends RowData> = ReturnType<
+  ColumnHelper<Features, Row>['columns']
+>[number];
 
 /** A column's own sorting, comparing two rows. */
 export type RowSortFn<Row extends RowData> = SortFn<Features, Row>;
@@ -50,7 +58,17 @@ export const numeric = { sortFn: 'basic', meta: { numeric: true } } as const;
  * Delete on each row.
  */
 export function DataTable<Row extends { id: number }>({
-  data, columns, label, initialSort, onOpen, onEdit, onDelete, rowLabel, highlightId, toolbar, searchPlaceholder = 'Search',
+  data,
+  columns,
+  label,
+  initialSort,
+  onOpen,
+  onEdit,
+  onDelete,
+  rowLabel,
+  highlightId,
+  toolbar,
+  searchPlaceholder = 'Search',
 }: {
   data: Row[];
   columns: TableColumn<Row>[];
@@ -74,7 +92,8 @@ export function DataTable<Row extends { id: number }>({
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
     globalFilterFn: 'includesString',
-    getColumnCanGlobalFilter: (column) => !(column.columnDef.meta as { numeric?: boolean } | undefined)?.numeric,
+    getColumnCanGlobalFilter: (column) =>
+      !(column.columnDef.meta as { numeric?: boolean } | undefined)?.numeric,
     enableSortingRemoval: false,
     sortDescFirst: false, // every column sorts A–Z, smallest or soonest first, on the first click
     getRowId: (row) => String(row.id),
@@ -104,21 +123,33 @@ export function DataTable<Row extends { id: number }>({
                 <tr key={group.id}>
                   {group.headers.map((header) => {
                     const sorted = header.column.getIsSorted();
-                    const numericColumn = (header.column.columnDef.meta as { numeric?: boolean } | undefined)?.numeric;
+                    const numericColumn = (
+                      header.column.columnDef.meta as { numeric?: boolean } | undefined
+                    )?.numeric;
                     return (
                       <th
                         key={header.id}
                         className={numericColumn ? 'num' : undefined}
-                        aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'}
+                        aria-sort={
+                          sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'
+                        }
                       >
                         <button type="button" onClick={header.column.getToggleSortingHandler()}>
                           <table.FlexRender header={header} />
-                          {sorted === 'asc' ? <ArrowUp size={13} aria-hidden="true" /> : sorted === 'desc' ? <ArrowDown size={13} aria-hidden="true" /> : <ArrowUpDown size={13} aria-hidden="true" style={{ opacity: 0.4 }} />}
+                          {sorted === 'asc' ? (
+                            <ArrowUp size={13} aria-hidden="true" />
+                          ) : sorted === 'desc' ? (
+                            <ArrowDown size={13} aria-hidden="true" />
+                          ) : (
+                            <ArrowUpDown size={13} aria-hidden="true" style={{ opacity: 0.4 }} />
+                          )}
                         </button>
                       </th>
                     );
                   })}
-                  <th><span className="visually-hidden">Actions</span></th>
+                  <th>
+                    <span className="visually-hidden">Actions</span>
+                  </th>
                 </tr>
               ))}
             </thead>
@@ -130,11 +161,28 @@ export function DataTable<Row extends { id: number }>({
                   onClick={() => onOpen(row.original)}
                 >
                   {row.getAllCells().map((cell, index) => {
-                    const numericColumn = (cell.column.columnDef.meta as { numeric?: boolean } | undefined)?.numeric;
+                    const numericColumn = (
+                      cell.column.columnDef.meta as { numeric?: boolean } | undefined
+                    )?.numeric;
                     return (
-                      <td key={cell.id} className={[numericColumn ? 'num' : '', index === 0 ? 'primary' : ''].join(' ').trim() || undefined}>
+                      <td
+                        key={cell.id}
+                        className={
+                          [numericColumn ? 'num' : '', index === 0 ? 'primary' : '']
+                            .join(' ')
+                            .trim() || undefined
+                        }
+                      >
                         {index === 0 ? (
-                          <a href="#open" onClick={(event) => { event.preventDefault(); event.stopPropagation(); onOpen(row.original); }} style={{ color: 'inherit' }}>
+                          <a
+                            href="#open"
+                            onClick={(event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              onOpen(row.original);
+                            }}
+                            style={{ color: 'inherit' }}
+                          >
                             <table.FlexRender cell={cell} />
                           </a>
                         ) : (
@@ -144,10 +192,20 @@ export function DataTable<Row extends { id: number }>({
                     );
                   })}
                   <td className="row-actions" onClick={(event) => event.stopPropagation()}>
-                    <button type="button" className="icon-btn" aria-label={`Edit ${rowLabel(row.original)}`} onClick={() => onEdit(row.original)}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Edit ${rowLabel(row.original)}`}
+                      onClick={() => onEdit(row.original)}
+                    >
                       <Pencil size={15} />
                     </button>
-                    <button type="button" className="icon-btn danger" aria-label={`Delete ${rowLabel(row.original)}`} onClick={() => onDelete(row.original)}>
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      aria-label={`Delete ${rowLabel(row.original)}`}
+                      onClick={() => onDelete(row.original)}
+                    >
                       <Trash size={15} />
                     </button>
                   </td>
@@ -160,7 +218,13 @@ export function DataTable<Row extends { id: number }>({
               {globalFilter ? (
                 <>
                   <span>No matches for “{globalFilter}”</span>
-                  <button type="button" className="btn btn-secondary btn-small" onClick={() => setGlobalFilter('')}>Clear search</button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-small"
+                    onClick={() => setGlobalFilter('')}
+                  >
+                    Clear search
+                  </button>
                 </>
               ) : (
                 <span>Nothing here yet.</span>

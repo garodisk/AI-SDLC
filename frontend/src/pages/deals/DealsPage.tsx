@@ -15,8 +15,10 @@ import { DealForm } from './DealForm';
 const column = columnsFor<Deal>();
 // The Stage and Close date columns hold the text on screen, so search matches what
 // you see ("Negotiation", "12 Mar 2026"), and sort by stage order and by date.
-const byStage: RowSortFn<Deal> = (a, b) => STAGE_ORDER.indexOf(a.original.stage) - STAGE_ORDER.indexOf(b.original.stage);
-const byCloseDate: RowSortFn<Deal> = (a, b) => a.original.close_date.localeCompare(b.original.close_date);
+const byStage: RowSortFn<Deal> = (a, b) =>
+  STAGE_ORDER.indexOf(a.original.stage) - STAGE_ORDER.indexOf(b.original.stage);
+const byCloseDate: RowSortFn<Deal> = (a, b) =>
+  a.original.close_date.localeCompare(b.original.close_date);
 const columns = [
   column.accessor('name', { header: 'Name' }),
   column.accessor('organization_name', { header: 'Organization' }),
@@ -27,9 +29,21 @@ const columns = [
     sortFn: byStage,
     cell: (info) => <StageChip stage={info.row.original.stage} />,
   }),
-  column.accessor('value', { header: 'Value (USD)', ...numeric, cell: (info) => <span className="mono">{money(info.getValue())}</span> }),
-  column.accessor('probability', { header: 'Probability', ...numeric, cell: (info) => <span className="mono">{info.getValue()}%</span> }),
-  column.accessor('expected_revenue', { header: 'Expected revenue', ...numeric, cell: (info) => <span className="mono">{money(info.getValue())}</span> }),
+  column.accessor('value', {
+    header: 'Value (USD)',
+    ...numeric,
+    cell: (info) => <span className="mono">{money(info.getValue())}</span>,
+  }),
+  column.accessor('probability', {
+    header: 'Probability',
+    ...numeric,
+    cell: (info) => <span className="mono">{info.getValue()}%</span>,
+  }),
+  column.accessor('expected_revenue', {
+    header: 'Expected revenue',
+    ...numeric,
+    cell: (info) => <span className="mono">{money(info.getValue())}</span>,
+  }),
   column.accessor((deal) => longDate(deal.close_date), {
     id: 'close_date',
     header: 'Close date',
@@ -37,7 +51,10 @@ const columns = [
     cell: (info) => {
       const deal = info.row.original;
       return deal.is_late ? (
-        <span className="actions" style={{ gap: 8 }}><span className="mono late-date">{longDate(deal.close_date)}</span><LateTag /></span>
+        <span className="actions" style={{ gap: 8 }}>
+          <span className="mono late-date">{longDate(deal.close_date)}</span>
+          <LateTag />
+        </span>
       ) : (
         <span className="mono">{longDate(deal.close_date)}</span>
       );
@@ -75,9 +92,12 @@ export function DealsPage() {
           key={choice.key}
           type="button"
           aria-pressed={filter === choice.key}
-          onClick={() => setParams(choice.key === 'open' ? {} : { filter: choice.key }, { replace: true })}
+          onClick={() =>
+            setParams(choice.key === 'open' ? {} : { filter: choice.key }, { replace: true })
+          }
         >
-          {choice.label} <span className="count">{all.filter((deal) => matches(deal, choice.key)).length}</span>
+          {choice.label}{' '}
+          <span className="count">{all.filter((deal) => matches(deal, choice.key)).length}</span>
         </button>
       ))}
     </div>
@@ -88,9 +108,17 @@ export function DealsPage() {
       <PageHeader
         title="Deals"
         sub="Potential sales, with their stage, value and close date"
-        actions={<button type="button" className="btn btn-primary" onClick={() => setForm({})}><Plus size={16} aria-hidden="true" /> New deal</button>}
+        actions={
+          <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
+            <Plus size={16} aria-hidden="true" /> New deal
+          </button>
+        }
       />
-      {deals.isPending ? <Loading what="deals" /> : deals.error ? <LoadError error={deals.error} /> : (
+      {deals.isPending ? (
+        <Loading what="deals" />
+      ) : deals.error ? (
+        <LoadError error={deals.error} />
+      ) : (
         <DataTable
           label="Deals"
           data={all.filter((deal) => matches(deal, filter))}
@@ -105,7 +133,13 @@ export function DealsPage() {
           onDelete={setDeleting}
         />
       )}
-      {form && <DealForm deal={form.deal} onClose={() => setForm(null)} onSaved={(saved) => !form.deal && setHighlight(saved.id)} />}
+      {form && (
+        <DealForm
+          deal={form.deal}
+          onClose={() => setForm(null)}
+          onSaved={(saved) => !form.deal && setHighlight(saved.id)}
+        />
+      )}
       <ConfirmDeleteDialog
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
@@ -120,4 +154,3 @@ export function DealsPage() {
     </>
   );
 }
-

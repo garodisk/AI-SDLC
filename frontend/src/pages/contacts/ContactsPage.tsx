@@ -14,7 +14,10 @@ import { ContactForm } from './ContactForm';
 const column = columnsFor<Contact>();
 const columns = [
   column.accessor('name', { header: 'Name' }),
-  column.accessor((contact) => contact.organization_name ?? '', { id: 'organization', header: 'Organization' }),
+  column.accessor((contact) => contact.organization_name ?? '', {
+    id: 'organization',
+    header: 'Organization',
+  }),
   column.accessor((contact) => contact.job_title ?? '', { id: 'job_title', header: 'Job title' }),
   column.accessor((contact) => contact.email ?? '', { id: 'email', header: 'Email' }),
   column.accessor((contact) => contact.phone ?? '', { id: 'phone', header: 'Phone' }),
@@ -40,7 +43,11 @@ export function ContactsPage() {
   const shown = status ? all.filter((contact) => contact.status === status) : all;
   const choices: { key: Status | null; label: string; count: number }[] = [
     { key: null, label: 'All', count: all.length },
-    ...STATUS_ORDER.map((key) => ({ key, label: STATUSES[key].label, count: all.filter((c) => c.status === key).length })),
+    ...STATUS_ORDER.map((key) => ({
+      key,
+      label: STATUSES[key].label,
+      count: all.filter((c) => c.status === key).length,
+    })),
   ];
 
   const filter = (
@@ -63,9 +70,17 @@ export function ContactsPage() {
       <PageHeader
         title="Contacts"
         sub="The people you deal with: leads, qualified contacts and customers"
-        actions={<button type="button" className="btn btn-primary" onClick={() => setForm({})}><Plus size={16} aria-hidden="true" /> New contact</button>}
+        actions={
+          <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
+            <Plus size={16} aria-hidden="true" /> New contact
+          </button>
+        }
       />
-      {contacts.isPending ? <Loading what="contacts" /> : contacts.error ? <LoadError error={contacts.error} /> : (
+      {contacts.isPending ? (
+        <Loading what="contacts" />
+      ) : contacts.error ? (
+        <LoadError error={contacts.error} />
+      ) : (
         <DataTable
           label="Contacts"
           data={shown}
@@ -81,7 +96,11 @@ export function ContactsPage() {
         />
       )}
       {form && (
-        <ContactForm contact={form.contact} onClose={() => setForm(null)} onSaved={(saved) => !form.contact && setHighlight(saved.id)} />
+        <ContactForm
+          contact={form.contact}
+          onClose={() => setForm(null)}
+          onSaved={(saved) => !form.contact && setHighlight(saved.id)}
+        />
       )}
       <ConfirmDeleteDialog
         open={!!deleting}

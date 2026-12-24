@@ -2,7 +2,7 @@
 
 from sqlalchemy import Connection, Row, delete, func, select, update
 
-from . import activities, clock, deals, errors
+from . import activities, clock, db, deals, errors
 from .db import activities as activities_table
 from .db import contacts, organizations
 from .db import deals as deals_table
@@ -49,7 +49,9 @@ def detail(conn: Connection, contact_id: int) -> dict:
 def _check_organization(conn: Connection, organization_id: int | None) -> None:
     if organization_id is None:
         return
-    found = conn.execute(select(organizations.c.id).where(organizations.c.id == organization_id)).first()
+    found = conn.execute(
+        select(organizations.c.id).where(organizations.c.id == organization_id)
+    ).first()
     if found is None:
         raise errors.Invalid("Choose an organization that exists.")
 
@@ -69,7 +71,7 @@ def create(conn: Connection, data: ContactIn) -> int:
     _check_organization(conn, data.organization_id)
     now = clock.now()
     result = conn.execute(contacts.insert().values(**_values(data), created_at=now, updated_at=now))
-    return result.inserted_primary_key[0]
+    return db.inserted_id(result)
 
 
 def edit(conn: Connection, contact_id: int, data: ContactIn) -> None:
@@ -77,7 +79,9 @@ def edit(conn: Connection, contact_id: int, data: ContactIn) -> None:
     _raw(conn, contact_id)
     _check_organization(conn, data.organization_id)
     conn.execute(
-        update(contacts).where(contacts.c.id == contact_id).values(**_values(data), updated_at=clock.now())
+        update(contacts)
+        .where(contacts.c.id == contact_id)
+        .values(**_values(data), updated_at=clock.now())
     )
 
 

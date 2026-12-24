@@ -1,7 +1,11 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useDeleteOrganization, useOrganizations, type Organization } from '../../api/organizations';
+import {
+  useDeleteOrganization,
+  useOrganizations,
+  type Organization,
+} from '../../api/organizations';
 import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { columnsFor, DataTable, numeric } from '../../components/DataTable';
 import { LoadError, Loading } from '../../components/EmptyState';
@@ -20,15 +24,34 @@ const columns = [
     cell: (info) => {
       const website = info.getValue();
       return website ? (
-        <a href={website} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
+        <a
+          href={website}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(event) => event.stopPropagation()}
+        >
           {website.replace(/^https?:\/\//, '')}
         </a>
-      ) : '';
+      ) : (
+        ''
+      );
     },
   }),
-  column.accessor('contact_count', { header: 'Contacts', ...numeric, cell: (info) => <span className="mono">{info.getValue()}</span> }),
-  column.accessor('open_deal_count', { header: 'Open deals', ...numeric, cell: (info) => <span className="mono">{info.getValue()}</span> }),
-  column.accessor('open_value', { header: 'Open value (USD)', ...numeric, cell: (info) => <span className="mono">{money(info.getValue())}</span> }),
+  column.accessor('contact_count', {
+    header: 'Contacts',
+    ...numeric,
+    cell: (info) => <span className="mono">{info.getValue()}</span>,
+  }),
+  column.accessor('open_deal_count', {
+    header: 'Open deals',
+    ...numeric,
+    cell: (info) => <span className="mono">{info.getValue()}</span>,
+  }),
+  column.accessor('open_value', {
+    header: 'Open value (USD)',
+    ...numeric,
+    cell: (info) => <span className="mono">{money(info.getValue())}</span>,
+  }),
 ];
 
 export function OrganizationsPage() {
@@ -45,9 +68,17 @@ export function OrganizationsPage() {
       <PageHeader
         title="Organizations"
         sub="The companies you do business with"
-        actions={<button type="button" className="btn btn-primary" onClick={() => setForm({})}><Plus size={16} aria-hidden="true" /> New organization</button>}
+        actions={
+          <button type="button" className="btn btn-primary" onClick={() => setForm({})}>
+            <Plus size={16} aria-hidden="true" /> New organization
+          </button>
+        }
       />
-      {organizations.isPending ? <Loading what="organizations" /> : organizations.error ? <LoadError error={organizations.error} /> : (
+      {organizations.isPending ? (
+        <Loading what="organizations" />
+      ) : organizations.error ? (
+        <LoadError error={organizations.error} />
+      ) : (
         <DataTable
           label="Organizations"
           data={organizations.data}

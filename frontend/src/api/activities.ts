@@ -13,7 +13,8 @@ const AFTER_ACTIVITY_WRITE = [KEYS.contacts, KEYS.deals, KEYS.dashboard];
 export function useLogActivity() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (data: ActivityIn) => api<Activity>('/api/activities', { method: 'POST', body: data }),
+    mutationFn: (data: ActivityIn) =>
+      api<Activity>('/api/activities', { method: 'POST', body: data }),
     onSuccess: () => refresh(client, AFTER_ACTIVITY_WRITE),
   });
 }

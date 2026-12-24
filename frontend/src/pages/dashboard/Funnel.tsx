@@ -15,11 +15,16 @@ export function Funnel({ steps }: { steps: Dashboard['funnel'] }) {
             <li className="f-row" key={step.stage}>
               <span className="f-name">{STAGES[step.stage].label}</span>
               <div className="f-track" aria-hidden="true">
-                <div className="f-bar" style={{ width: `${Math.max(share, 1)}%`, background: STAGES[step.stage].fill }} />
+                <div
+                  className="f-bar"
+                  style={{ width: `${Math.max(share, 1)}%`, background: STAGES[step.stage].fill }}
+                />
               </div>
               <span className="f-val">
                 {money(step.value)}
-                <small>{share}% · {plural(step.count, 'deal')}</small>
+                <small>
+                  {share}% · {plural(step.count, 'deal')}
+                </small>
               </span>
             </li>
           );

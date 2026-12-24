@@ -1,0 +1,9 @@
+# Gitleaks looks for secrets in the whole repo: `npm run check` scans the files
+# on disk and every commit. Its own rules stay as they are; the one exception
+# is the git-ignored .env, where local secrets are meant to live.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env holds local secrets that never reach the repo"
+paths = ['''(^|/)\.env$''']

@@ -1,7 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { INDUSTRIES, useSaveOrganization, type Organization, type OrganizationDetail } from '../../api/organizations';
+import {
+  INDUSTRIES,
+  useSaveOrganization,
+  type Organization,
+  type OrganizationDetail,
+} from '../../api/organizations';
 import { Field } from '../../components/fields/Field';
 import { FormDialog } from '../../components/FormDialog';
 import { useToast } from '../../components/Toaster';
@@ -16,7 +21,9 @@ type Values = z.infer<typeof schema>;
 
 /** New or edit organization, in a dialog. Mount it only while it's open. */
 export function OrganizationForm({
-  organization, onClose, onSaved,
+  organization,
+  onClose,
+  onSaved,
 }: {
   organization?: Organization | OrganizationDetail;
   onClose: () => void;
@@ -24,7 +31,11 @@ export function OrganizationForm({
 }) {
   const toast = useToast();
   const save = useSaveOrganization();
-  const { register, handleSubmit, formState: { errors } } = useForm<Values>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
       name: organization?.name ?? '',
@@ -64,7 +75,7 @@ export function OrganizationForm({
       error={save.error?.message}
     >
       <Field label="Name" required full error={errors.name?.message}>
-        <input className="input" autoFocus {...register('name')} />
+        <input className="input" {...register('name')} />
       </Field>
       <Field label="Website" error={errors.website?.message}>
         <input className="input" placeholder="example.com" {...register('website')} />
@@ -72,7 +83,11 @@ export function OrganizationForm({
       <Field label="Industry">
         <select {...register('industry')}>
           <option value="">Not set</option>
-          {INDUSTRIES.map((industry) => <option key={industry} value={industry}>{industry}</option>)}
+          {INDUSTRIES.map((industry) => (
+            <option key={industry} value={industry}>
+              {industry}
+            </option>
+          ))}
         </select>
       </Field>
       <Field label="Notes" full error={errors.notes?.message}>

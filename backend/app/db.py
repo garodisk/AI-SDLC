@@ -13,6 +13,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
+    CursorResult,
     Date,
     DateTime,
     Engine,
@@ -125,6 +126,14 @@ activities = Table(
         name="one_parent",
     ),
 )
+
+
+def inserted_id(result: CursorResult) -> int:
+    """The id of the row an insert just made."""
+    primary_key = result.inserted_primary_key
+    if primary_key is None:
+        raise RuntimeError("The insert did not return a primary key")
+    return primary_key[0]
 
 
 def make_engine(path: Path | None = None) -> Engine:

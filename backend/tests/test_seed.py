@@ -1,5 +1,5 @@
 from collections import Counter
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -89,9 +89,14 @@ def test_stage_changes_match_each_deals_stage(seeded):
 def test_same_data_twice_on_the_same_day(tmp_path):
     dumps = []
     for name in ("one.db", "two.db"):
-        with TestClient(create_app(tmp_path / name)) as client:
-            with client.app.state.engine.connect() as conn:
-                dumps.append({t.name: conn.execute(select(t).order_by(t.c.id)).all() for t in metadata.sorted_tables})
+        app = create_app(tmp_path / name)
+        with TestClient(app), app.state.engine.connect() as conn:
+            dumps.append(
+                {
+                    t.name: conn.execute(select(t).order_by(t.c.id)).all()
+                    for t in metadata.sorted_tables
+                }
+            )
     assert dumps[0] == dumps[1]
 
 
@@ -105,7 +110,9 @@ def test_reset_replaces_changed_data(tmp_path):
     seed.main(["--db", str(path)])
     with TestClient(create_app(path)) as client:
         after = everything(client)
-    assert [o["name"] for o in after["organizations"]] == [o["name"] for o in before["organizations"]]
+    assert [o["name"] for o in after["organizations"]] == [
+        o["name"] for o in before["organizations"]
+    ]
     assert len(after["deals"]) == len(before["deals"])
 
 
@@ -144,16 +151,18 @@ def test_seeding_just_after_midnight_keeps_today_today(tmp_path):
     stage change is dated today, not pushed back into yesterday."""
     first_of_month = datetime(2026, 12, 1, 0, 10)
     clock.freeze(first_of_month)
-    with TestClient(create_app(tmp_path / "midnight.db")) as client:
-        with client.app.state.engine.connect() as conn:
-            closed = conn.execute(select(deals.c.id, deals.c.close_date).where(deals.c.stage.in_(("won", "lost")))).all()
-            last_entry = dict(
-                conn.execute(
-                    select(activities.c.deal_id, func.max(activities.c.occurred_at))
-                    .where(activities.c.type == "stage_change")
-                    .group_by(activities.c.deal_id)
-                ).all()
-            )
+    app = create_app(tmp_path / "midnight.db")
+    with TestClient(app), app.state.engine.connect() as conn:
+        closed = conn.execute(
+            select(deals.c.id, deals.c.close_date).where(deals.c.stage.in_(("won", "lost")))
+        ).all()
+        last_entry = dict(
+            conn.execute(
+                select(activities.c.deal_id, func.max(activities.c.occurred_at))
+                .where(activities.c.type == "stage_change")
+                .group_by(activities.c.deal_id)
+            ).all()
+        )
     assert any(close == first_of_month.date() for _id, close in closed)
     for deal_id, close in closed:
         assert last_entry[deal_id].date() == close, deal_id

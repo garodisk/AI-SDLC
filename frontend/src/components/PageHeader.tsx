@@ -1,6 +1,16 @@
 import type { ReactNode } from 'react';
 
-export function PageHeader({ title, sub, actions, before }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; before?: ReactNode }) {
+export function PageHeader({
+  title,
+  sub,
+  actions,
+  before,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  actions?: ReactNode;
+  before?: ReactNode;
+}) {
   return (
     <header className="page-head">
       <div>

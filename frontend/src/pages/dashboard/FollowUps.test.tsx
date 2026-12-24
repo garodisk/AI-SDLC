@@ -6,8 +6,14 @@ import { FollowUps } from './FollowUps';
 
 describe('FollowUps', () => {
   it('ticking marks it done straight away, and Undo brings it back', async () => {
-    const item = activity({ id: 5, description: 'Send revised proposal', follow_up_date: '2026-12-22' });
-    const calls = fakeApi({ 'POST /api/activities/5/done': (body) => ({ ...item, ...(body as object) }) });
+    const item = activity({
+      id: 5,
+      description: 'Send revised proposal',
+      follow_up_date: '2026-12-22',
+    });
+    const calls = fakeApi({
+      'POST /api/activities/5/done': (body) => ({ ...item, ...(body as object) }),
+    });
     renderWithApp(<FollowUps followUps={[item]} today="2026-12-23" />);
     const user = userEvent.setup();
 
@@ -27,7 +33,8 @@ describe('FollowUps', () => {
     const second = activity({ id: 7, description: 'Email Tom', follow_up_date: '2026-12-23' });
     let answerFirst!: (answer: Response) => void;
     fakeApi({
-      'POST /api/activities/6/done': () => new Promise<Response>((resolve) => (answerFirst = resolve)),
+      'POST /api/activities/6/done': () =>
+        new Promise<Response>((resolve) => (answerFirst = resolve)),
       'POST /api/activities/7/done': (body) => ({ ...second, ...(body as object) }),
     });
     renderWithApp(<FollowUps followUps={[first, second]} today="2026-12-23" />);
@@ -44,10 +51,16 @@ describe('FollowUps', () => {
   });
 
   it('says when Undo fails', async () => {
-    const item = activity({ id: 8, description: 'Send the contract', follow_up_date: '2026-12-23' });
+    const item = activity({
+      id: 8,
+      description: 'Send the contract',
+      follow_up_date: '2026-12-23',
+    });
     fakeApi({
       'POST /api/activities/8/done': (body) =>
-        (body as { done: boolean }).done ? { ...item, done: true } : failure(500, 'The server had a problem.'),
+        (body as { done: boolean }).done
+          ? { ...item, done: true }
+          : failure(500, 'The server had a problem.'),
     });
     renderWithApp(<FollowUps followUps={[item]} today="2026-12-23" />);
     const user = userEvent.setup();

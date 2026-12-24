@@ -4,7 +4,7 @@ from datetime import date
 
 from sqlalchemy import Connection, Row, delete, or_, select, update
 
-from . import clock, errors
+from . import clock, db, errors
 from .db import activities, contacts, deals
 from .schemas import ActivityIn, ActivityUpdate
 
@@ -45,7 +45,9 @@ def deal_timeline(conn: Connection, deal_id: int) -> list[dict]:
 def contact_timeline(conn: Connection, contact_id: int) -> list[dict]:
     """Their own activities, plus everything on deals where they're the main contact."""
     their_deals = select(deals.c.id).where(deals.c.contact_id == contact_id)
-    return rows(conn, or_(activities.c.contact_id == contact_id, activities.c.deal_id.in_(their_deals)))
+    return rows(
+        conn, or_(activities.c.contact_id == contact_id, activities.c.deal_id.in_(their_deals))
+    )
 
 
 def follow_ups(conn: Connection, until: date) -> list[dict]:
@@ -80,7 +82,9 @@ def get(conn: Connection, activity_id: int) -> dict:
 def _logged(conn: Connection, activity_id: int) -> Row:
     row = _raw(conn, activity_id)
     if row.type == "stage_change":
-        raise errors.Conflict("Stage changes are written by the app, so they can't be changed or deleted.")
+        raise errors.Conflict(
+            "Stage changes are written by the app, so they can't be changed or deleted."
+        )
     return row
 
 
@@ -107,7 +111,7 @@ def create(conn: Connection, data: ActivityIn) -> int:
             updated_at=now,
         )
     )
-    return result.inserted_primary_key[0]
+    return db.inserted_id(result)
 
 
 def edit(conn: Connection, activity_id: int, data: ActivityUpdate) -> None:
@@ -131,7 +135,9 @@ def set_done(conn: Connection, activity_id: int, done: bool) -> None:
     if row.follow_up_date is None:
         raise errors.Invalid("Only an activity with a follow-up date can be marked done.")
     conn.execute(
-        update(activities).where(activities.c.id == activity_id).values(done=done, updated_at=clock.now())
+        update(activities)
+        .where(activities.c.id == activity_id)
+        .values(done=done, updated_at=clock.now())
     )
 
 

@@ -68,7 +68,12 @@ class Make:
         return self._post("/api/contacts", {"name": name, **fields})
 
     def deal(self, org: dict, name: str = "Analytics platform rollout", **fields) -> dict:
-        body = {"name": name, "organization_id": org["id"], "value": 10000, "close_date": "2027-01-31"}
+        body = {
+            "name": name,
+            "organization_id": org["id"],
+            "value": 10000,
+            "close_date": "2027-01-31",
+        }
         return self._post("/api/deals", {**body, **fields})
 
     def activity(self, description: str = "Called about the budget", **fields) -> dict:

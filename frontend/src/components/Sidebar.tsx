@@ -16,7 +16,9 @@ export function Sidebar() {
   return (
     <aside className="side">
       <div className="brand">
-        <span className="brand-mark" aria-hidden="true">A</span>
+        <span className="brand-mark" aria-hidden="true">
+          A
+        </span>
         <span className="brand-text">Accountable</span>
       </div>
       <nav className="nav" aria-label="Sections">

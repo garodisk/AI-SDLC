@@ -1,13 +1,18 @@
 def test_crud(client, make):
     org = make.org()
     contact = make.contact(
-        "Maya Chen", email="maya@northwind.com", phone="+1 415 555 0101", job_title="CTO", organization_id=org["id"]
+        "Maya Chen",
+        email="maya@northwind.com",
+        phone="+1 415 555 0101",
+        job_title="CTO",
+        organization_id=org["id"],
     )
     assert contact["status"] == "lead"
     assert contact["organization_name"] == "Northwind Labs"
 
     updated = client.put(
-        f"/api/contacts/{contact['id']}", json={"name": "Maya Chen", "status": "qualified", "email": ""}
+        f"/api/contacts/{contact['id']}",
+        json={"name": "Maya Chen", "status": "qualified", "email": ""},
     ).json()
     assert updated["status"] == "qualified"
     assert updated["email"] is None
@@ -32,7 +37,10 @@ def test_filter_by_status(client, make):
     make.contact("Qualified One", status="qualified")
     make.contact("Customer One", status="customer")
     make.contact("Customer Two", status="customer")
-    names = lambda status: [c["name"] for c in client.get(f"/api/contacts?status={status}").json()]  # noqa: E731
+
+    def names(status):
+        return [c["name"] for c in client.get(f"/api/contacts?status={status}").json()]
+
     assert names("lead") == ["Lead One"]
     assert names("customer") == ["Customer One", "Customer Two"]
     assert len(client.get("/api/contacts").json()) == 4

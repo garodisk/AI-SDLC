@@ -22,7 +22,9 @@ def test_migrating_twice_changes_nothing(db_path):
     engine = db.make_engine(db_path)
     after = sorted(inspect(engine).get_table_names())
     engine.dispose()
-    assert before == after == ["activities", "alembic_version", "contacts", "deals", "organizations"]
+    assert (
+        before == after == ["activities", "alembic_version", "contacts", "deals", "organizations"]
+    )
 
 
 def test_foreign_keys_are_on(engine):

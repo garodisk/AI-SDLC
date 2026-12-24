@@ -23,13 +23,22 @@ export function useDeal(id: number) {
 }
 
 /** A deal's stage, value and names show nearly everywhere, so everything refreshes. */
-const AFTER_DEAL_WRITE = [KEYS.deals, KEYS.pipeline, KEYS.dashboard, KEYS.organizations, KEYS.contacts];
+const AFTER_DEAL_WRITE = [
+  KEYS.deals,
+  KEYS.pipeline,
+  KEYS.dashboard,
+  KEYS.organizations,
+  KEYS.contacts,
+];
 
 export function useSaveDeal() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id?: number; data: DealIn }) =>
-      api<DealDetail>(id ? `/api/deals/${id}` : '/api/deals', { method: id ? 'PUT' : 'POST', body: data }),
+      api<DealDetail>(id ? `/api/deals/${id}` : '/api/deals', {
+        method: id ? 'PUT' : 'POST',
+        body: data,
+      }),
     onSuccess: () => refresh(client, AFTER_DEAL_WRITE),
   });
 }

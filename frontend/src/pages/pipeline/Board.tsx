@@ -28,7 +28,9 @@ import { CardBody } from './DealCard';
 type Order = Record<Stage, number[]>;
 
 function orderOf(board: BoardData): Order {
-  return Object.fromEntries(board.columns.map((column) => [column.stage, column.deals.map((deal) => deal.id)])) as Order;
+  return Object.fromEntries(
+    board.columns.map((column) => [column.stage, column.deals.map((deal) => deal.id)]),
+  ) as Order;
 }
 
 /**
@@ -38,7 +40,13 @@ function orderOf(board: BoardData): Order {
  * (or optimistic) data.
  */
 export function Board({
-  board, search, onDrop, onAdd, onMove, onEdit, onDelete,
+  board,
+  search,
+  onDrop,
+  onAdd,
+  onMove,
+  onEdit,
+  onDelete,
 }: {
   board: BoardData;
   search: string;
@@ -51,23 +59,26 @@ export function Board({
   const saved = useMemo(() => orderOf(board), [board]);
   const [held, setHeldState] = useState<Order | null>(null);
   // Drag events can arrive faster than React redraws, so they read the held order from here.
+  // It's only meaningful during a drag: handleStart sets it.
   const heldRef = useRef<Order | null>(null);
   const setHeld = (next: Order | null) => {
     heldRef.current = next;
     setHeldState(next);
   };
   const [activeId, setActiveId] = useState<number | null>(null);
+  // A drop keeps its order until the board data changes, so the card never jumps back.
+  // (Not mid-drag, though: a refresh then shouldn't undo the gap the user is holding open.)
+  // Done while rendering, as React advises, so the old order isn't drawn against the new data.
+  const [boardSeen, setBoardSeen] = useState(board);
+  if (board !== boardSeen) {
+    setBoardSeen(board);
+    if (activeId === null) setHeldState(null);
+  }
   const order = held ?? saved;
   const dealsById = useMemo(
     () => new Map(board.columns.flatMap((column) => column.deals).map((deal) => [deal.id, deal])),
     [board],
   );
-
-  // A drop keeps its order until the board data changes, so the card never jumps back.
-  // (Not mid-drag, though: a refresh then shouldn't undo the gap the user is holding open.)
-  useEffect(() => {
-    if (activeId === null) setHeld(null);
-  }, [board]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Up and down move within a column (dnd-kit's own rules). Left and right go to
   // the previous or next stage, at the same height.
@@ -105,28 +116,35 @@ export function Board({
   const lastOver = useRef<UniqueIdentifier | null>(null);
   const justChangedColumn = useRef(false);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => { justChangedColumn.current = false; });
+    const frame = requestAnimationFrame(() => {
+      justChangedColumn.current = false;
+    });
     return () => cancelAnimationFrame(frame);
   }, [held]);
 
-  const collisionDetection: CollisionDetection = useCallback((args) => {
-    const underPointer = pointerWithin(args);
-    const hits = underPointer.length > 0 ? underPointer : rectIntersection(args);
-    let overId = getFirstCollision(hits, 'id');
-    if (overId != null) {
-      if (typeof overId === 'string' && overId.startsWith('column:')) {
-        const ids = order[overId.slice(7) as Stage];
-        if (ids.length > 0) {
-          const cards = args.droppableContainers.filter((container) => ids.includes(Number(container.id)));
-          overId = closestCenter({ ...args, droppableContainers: cards })[0]?.id ?? overId;
+  const collisionDetection: CollisionDetection = useCallback(
+    (args) => {
+      const underPointer = pointerWithin(args);
+      const hits = underPointer.length > 0 ? underPointer : rectIntersection(args);
+      let overId = getFirstCollision(hits, 'id');
+      if (overId != null) {
+        if (typeof overId === 'string' && overId.startsWith('column:')) {
+          const ids = order[overId.slice(7) as Stage];
+          if (ids.length > 0) {
+            const cards = args.droppableContainers.filter((container) =>
+              ids.includes(Number(container.id)),
+            );
+            overId = closestCenter({ ...args, droppableContainers: cards })[0]?.id ?? overId;
+          }
         }
+        lastOver.current = overId;
+        return [{ id: overId }];
       }
-      lastOver.current = overId;
-      return [{ id: overId }];
-    }
-    if (justChangedColumn.current) lastOver.current = args.active.id;
-    return lastOver.current != null ? [{ id: lastOver.current }] : [];
-  }, [order]);
+      if (justChangedColumn.current) lastOver.current = args.active.id;
+      return lastOver.current != null ? [{ id: lastOver.current }] : [];
+    },
+    [order],
+  );
 
   function handleStart({ active }: DragStartEvent) {
     setActiveId(Number(active.id));
@@ -195,7 +213,11 @@ export function Board({
       return;
     }
     const from = columnOf(id, current);
-    setHeld({ ...current, ...(from && from !== to ? { [from]: current[from].filter((other) => other !== id) } : {}), [to]: list });
+    setHeld({
+      ...current,
+      ...(from && from !== to ? { [from]: current[from].filter((other) => other !== id) } : {}),
+      [to]: list,
+    });
     onDrop(deal, to, index);
   }
 
@@ -203,18 +225,32 @@ export function Board({
   // they read the held order from the ref and work out where the card would land.
   const name = (id: UniqueIdentifier) => dealsById.get(Number(id))?.name ?? 'The deal';
   const describe = (landed: ReturnType<typeof landing>) =>
-    landed ? `${STAGES[landed.to].label}, position ${landed.index + 1} of ${landed.list.length}` : 'no column';
-  const where = (id: UniqueIdentifier, overId: UniqueIdentifier) => describe(landing(Number(id), overId, heldRef.current ?? saved));
+    landed
+      ? `${STAGES[landed.to].label}, position ${landed.index + 1} of ${landed.list.length}`
+      : 'no column';
+  const where = (id: UniqueIdentifier, overId: UniqueIdentifier) =>
+    describe(landing(Number(id), overId, heldRef.current ?? saved));
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${name(active.id)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
-    onDragOver: ({ active, over }) => (over ? `${name(active.id)} is over ${where(active.id, over.id)}.` : `${name(active.id)} is not over a column.`),
-    onDragEnd: ({ active, over }) => (over ? `${name(active.id)} dropped in ${describe(dropped.current)}.` : `${name(active.id)} was put back.`),
-    onDragCancel: ({ active }) => `Moving ${name(active.id)} was cancelled. It's back where it was.`,
+    onDragStart: ({ active }) =>
+      `Picked up ${name(active.id)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
+    onDragOver: ({ active, over }) =>
+      over
+        ? `${name(active.id)} is over ${where(active.id, over.id)}.`
+        : `${name(active.id)} is not over a column.`,
+    onDragEnd: ({ active, over }) =>
+      over
+        ? `${name(active.id)} dropped in ${describe(dropped.current)}.`
+        : `${name(active.id)} was put back.`,
+    onDragCancel: ({ active }) =>
+      `Moving ${name(active.id)} was cancelled. It's back where it was.`,
   };
 
   const query = search.trim().toLowerCase();
   const matches = (deal: Deal) =>
-    !query || [deal.name, deal.organization_name, deal.contact_name ?? ''].some((text) => text.toLowerCase().includes(query));
+    !query ||
+    [deal.name, deal.organization_name, deal.contact_name ?? ''].some((text) =>
+      text.toLowerCase().includes(query),
+    );
   const active = activeId !== null ? dealsById.get(activeId) : undefined;
 
   return (
@@ -224,15 +260,27 @@ export function Board({
       onDragStart={handleStart}
       onDragOver={handleOver}
       onDragEnd={handleEnd}
-      onDragCancel={() => { setActiveId(null); setHeld(null); }}
-      accessibility={{ announcements, screenReaderInstructions: { draggable: 'To move a deal, press Space, then use the arrow keys, and press Space again to drop it. Press Enter to open it.' } }}
+      onDragCancel={() => {
+        setActiveId(null);
+        setHeld(null);
+      }}
+      accessibility={{
+        announcements,
+        screenReaderInstructions: {
+          draggable:
+            'To move a deal, press Space, then use the arrow keys, and press Space again to drop it. Press Enter to open it.',
+        },
+      }}
     >
       <div className="board">
         {board.columns.map((figures) => (
           <Column
             key={figures.stage}
             figures={figures}
-            deals={order[figures.stage].map((id) => dealsById.get(id)!).filter(Boolean).filter(matches)}
+            deals={order[figures.stage]
+              .map((id) => dealsById.get(id)!)
+              .filter(Boolean)
+              .filter(matches)}
             dragDisabled={!!query}
             onAdd={onAdd}
             onMove={onMove}
@@ -241,7 +289,13 @@ export function Board({
           />
         ))}
       </div>
-      <DragOverlay>{active ? <article className={`card overlay${active.is_late ? ' is-late' : ''}`}><CardBody deal={active} /></article> : null}</DragOverlay>
+      <DragOverlay>
+        {active ? (
+          <article className={`card overlay${active.is_late ? ' is-late' : ''}`}>
+            <CardBody deal={active} />
+          </article>
+        ) : null}
+      </DragOverlay>
     </DndContext>
   );
 }

@@ -1,7 +1,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import { Command } from 'cmdk';
 import { ChevronsUpDown } from 'lucide-react';
-import { forwardRef, useState } from 'react';
+import { forwardRef, useId, useState } from 'react';
 
 export interface Option {
   value: number;
@@ -25,8 +25,13 @@ export const Combobox = forwardRef<
     'aria-describedby'?: string;
     'aria-required'?: boolean;
   }
->(function Combobox({ value, onChange, options, placeholder, noneLabel, disabled, emptyText, ...rest }, ref) {
+>(function Combobox(
+  { value, onChange, options, placeholder, noneLabel, disabled, emptyText, ...rest },
+  ref,
+) {
   const [open, setOpen] = useState(false);
+  // The popup holds the search box and the listbox; the trigger announces and controls it.
+  const popupId = useId();
   const selected = options.find((option) => option.value === value);
   const choose = (next: number | null) => {
     onChange(next);
@@ -35,15 +40,24 @@ export const Combobox = forwardRef<
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button type="button" className="combo-trigger" ref={ref} disabled={disabled} role="combobox" aria-expanded={open} {...rest}>
+        <button
+          type="button"
+          className="combo-trigger"
+          ref={ref}
+          disabled={disabled}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={open ? popupId : undefined}
+          {...rest}
+        >
           <span className={selected ? '' : 'placeholder'}>{selected?.label ?? placeholder}</span>
           <ChevronsUpDown size={15} className="muted" aria-hidden="true" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content className="combo" align="start" sideOffset={4}>
+        <Popover.Content id={popupId} className="combo" align="start" sideOffset={4}>
           <Command label={placeholder}>
-            <Command.Input placeholder="Search…" autoFocus />
+            <Command.Input placeholder="Search…" />
             <Command.List>
               <Command.Empty>{emptyText ?? 'No matches.'}</Command.Empty>
               {noneLabel && (
@@ -52,7 +66,11 @@ export const Combobox = forwardRef<
                 </Command.Item>
               )}
               {options.map((option) => (
-                <Command.Item key={option.value} value={`${option.label} ${option.value}`} onSelect={() => choose(option.value)}>
+                <Command.Item
+                  key={option.value}
+                  value={`${option.label} ${option.value}`}
+                  onSelect={() => choose(option.value)}
+                >
                   <span>{option.label}</span>
                   {option.hint && <span className="hint">{option.hint}</span>}
                 </Command.Item>

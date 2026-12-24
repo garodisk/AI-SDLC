@@ -48,7 +48,9 @@ def probability_for(stage: str, given: int | None) -> int:
     return given
 
 
-def change_stage(conn: Connection, deal: Row, new_stage: str, *, probability: int | None = None) -> None:
+def change_stage(
+    conn: Connection, deal: Row, new_stage: str, *, probability: int | None = None
+) -> None:
     """Move a deal to a new stage and apply the stage rules.
 
     - The probability becomes the new stage's usual one, unless one is given
@@ -90,4 +92,3 @@ def change_stage(conn: Connection, deal: Row, new_stage: str, *, probability: in
             updated_at=now,
         )
     )
-

@@ -14,7 +14,11 @@ export function ActivityIcon({ type }: { type: ActivityType }) {
   const Icon = ACTIVITY_ICONS[type];
   const look = ACTIVITY_TYPES[type];
   return (
-    <span className="activity-icon" style={{ background: look.tint, color: look.text }} title={look.label}>
+    <span
+      className="activity-icon"
+      style={{ background: look.tint, color: look.text }}
+      title={look.label}
+    >
       <Icon size={15} aria-hidden="true" />
       <span className="visually-hidden">{look.label}</span>
     </span>

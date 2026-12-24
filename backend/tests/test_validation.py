@@ -5,7 +5,13 @@ def test_bad_input_gives_a_readable_detail(client):
 
 
 def test_wrong_types_are_422(client):
-    assert client.post("/api/deals", json={"name": "A", "organization_id": "x", "value": 1, "close_date": "soon"}).status_code == 422
+    assert (
+        client.post(
+            "/api/deals",
+            json={"name": "A", "organization_id": "x", "value": 1, "close_date": "soon"},
+        ).status_code
+        == 422
+    )
 
 
 def test_unknown_ids_are_404(client):
@@ -13,7 +19,13 @@ def test_unknown_ids_are_404(client):
         response = client.get(path)
         assert response.status_code == 404
         assert response.json()["detail"].endswith("doesn't exist.")
-    assert client.put("/api/activities/999", json={"type": "note", "description": "x", "occurred_at": "2026-12-01T09:00:00"}).status_code == 404
+    assert (
+        client.put(
+            "/api/activities/999",
+            json={"type": "note", "description": "x", "occurred_at": "2026-12-01T09:00:00"},
+        ).status_code
+        == 404
+    )
 
 
 def test_health(client):

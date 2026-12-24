@@ -10,9 +10,12 @@
     "dev:api": "uv run uvicorn backend.app.main:create_app --factory --port 8000 --reload --reload-dir backend",
     "dev:web": "npm run dev -w frontend",
     "test": "node scripts/test.mjs",
-    "test:api": "uv run pytest",
+    "test:api": "uv run pytest --cov",
     "test:web": "npm test -w frontend",
     "test:e2e": "playwright test",
+    "format": "npm run format -w frontend && uv run ruff format backend",
+    "check": "node scripts/check.mjs",
+    "check:quick": "node scripts/check.mjs --quick",
     "seed": "uv run python -m backend.app.seed",
     "api:types": "uv run python -m backend.app.openapi frontend/src/api/openapi.json && npm run api:types -w frontend"
   },

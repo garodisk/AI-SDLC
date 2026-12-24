@@ -21,7 +21,11 @@ def world(client, make):
 
 def test_deleting_an_organization(client, world):
     org_id = world["org"]["id"]
-    assert client.get(f"/api/organizations/{org_id}/delete-impact").json() == {"contacts": 2, "deals": 2, "activities": 3}
+    assert client.get(f"/api/organizations/{org_id}/delete-impact").json() == {
+        "contacts": 2,
+        "deals": 2,
+        "activities": 3,
+    }
     client.delete(f"/api/organizations/{org_id}")
     contacts = {c["name"]: c for c in client.get("/api/contacts").json()}
     assert contacts["Maya Chen"]["organization_id"] is None
@@ -33,7 +37,11 @@ def test_deleting_an_organization(client, world):
 
 def test_deleting_a_contact(client, world):
     maya_id = world["maya"]["id"]
-    assert client.get(f"/api/contacts/{maya_id}/delete-impact").json() == {"contacts": 0, "deals": 2, "activities": 2}
+    assert client.get(f"/api/contacts/{maya_id}/delete-impact").json() == {
+        "contacts": 0,
+        "deals": 2,
+        "activities": 2,
+    }
     client.delete(f"/api/contacts/{maya_id}")
     rollout = client.get(f"/api/deals/{world['rollout']['id']}").json()
     assert rollout["contact_id"] is None
@@ -46,7 +54,11 @@ def test_deleting_a_deal(client, world):
     assert client.get(f"/api/deals/{deal_id}/delete-impact").json()["activities"] == 3
     client.delete(f"/api/deals/{deal_id}")
     maya = client.get(f"/api/contacts/{world['maya']['id']}").json()
-    assert sorted(a["description"] for a in maya["timeline"]) == ["Maya call", "Maya note", "Renewal note"]
+    assert sorted(a["description"] for a in maya["timeline"]) == [
+        "Maya call",
+        "Maya note",
+        "Renewal note",
+    ]
 
 
 def test_delete_impact_of_a_missing_record(client):

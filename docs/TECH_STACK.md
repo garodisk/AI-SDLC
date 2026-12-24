@@ -24,7 +24,9 @@ For now it runs locally. Later, Supabase will provide sign-in and the database, 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
 - `npm run dev` starts the backend and the frontend together
-- `npm test` runs all the tests and fails if any test fails
+- `npm test` runs all the tests and fails if any test fails, or if unit test coverage is under 80%
+- `npm run check` runs every check (formatting, lint, complexity, types, secrets and `npm test`) and fails if any fails; `npm run check:quick` skips the end-to-end tests
+- `npm run format` fixes the formatting
 - `npm run seed` resets the database to the sample data
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
@@ -36,3 +38,10 @@ Testing will cover:
 3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
 
 The tests use a database of their own, so running them never changes your data.
+
+The checks use these tools, all configured in the repo:
+
+1. Frontend: Prettier (`frontend/.prettierrc.json`) and ESLint (`frontend/eslint.config.js`) with the recommended typescript-eslint, React Hooks and jsx-a11y rules, `tsc`, and coverage from Vitest (`frontend/vite.config.ts`)
+2. Backend: `ruff format` and `ruff check` and coverage from pytest-cov (`pyproject.toml`), and `ty` for types
+3. Both: a cyclomatic complexity of at most 15 per function (ESLint's `complexity` rule, ruff's C901 rule), and at least 80% unit test coverage
+4. Secrets: gitleaks (`.gitleaks.toml`), which scans the files and the git history. It's the one tool installed outside npm and uv: see https://github.com/gitleaks/gitleaks#installing. The git-ignored `.env` is allowed.

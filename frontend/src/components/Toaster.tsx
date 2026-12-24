@@ -19,7 +19,10 @@ export function useToast() {
 export function Toaster({ children }: { children: ReactNode }) {
   const [messages, setMessages] = useState<(ToastMessage & { id: number })[]>([]);
   const show = useCallback((message: ToastMessage) => {
-    setMessages((current) => [...current.slice(-2), { ...message, id: Date.now() + Math.random() }]);
+    setMessages((current) => [
+      ...current.slice(-2),
+      { ...message, id: Date.now() + Math.random() },
+    ]);
   }, []);
   const remove = (id: number) => setMessages((current) => current.filter((m) => m.id !== id));
 
@@ -38,7 +41,9 @@ export function Toaster({ children }: { children: ReactNode }) {
             <Toast.Title className="toast-title">{message.title}</Toast.Title>
             {message.action && (
               <Toast.Action asChild altText={message.action.label}>
-                <button type="button" onClick={message.action.onClick}>{message.action.label}</button>
+                <button type="button" onClick={message.action.onClick}>
+                  {message.action.label}
+                </button>
               </Toast.Action>
             )}
             <Toast.Close className="close" aria-label="Close">

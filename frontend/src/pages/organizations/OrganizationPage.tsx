@@ -22,10 +22,20 @@ export function OrganizationPage() {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [adding, setAdding] = useState<'contact' | 'deal' | null>(null);
-  const back = <Link to="/organizations" className="back"><ChevronLeft size={14} aria-hidden="true" /> Organizations</Link>;
+  const back = (
+    <Link to="/organizations" className="back">
+      <ChevronLeft size={14} aria-hidden="true" /> Organizations
+    </Link>
+  );
 
   if (organization.isPending) return <Loading what="the organization" />;
-  if (organization.error) return <>{back}<LoadError error={organization.error} /></>;
+  if (organization.error)
+    return (
+      <>
+        {back}
+        <LoadError error={organization.error} />
+      </>
+    );
   const org = organization.data;
 
   return (
@@ -36,8 +46,12 @@ export function OrganizationPage() {
         sub={org.industry ?? undefined}
         actions={
           <>
-            <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}><Pencil size={15} aria-hidden="true" /> Edit</button>
-            <button type="button" className="btn btn-secondary" onClick={() => setDeleting(true)}><Trash size={15} aria-hidden="true" /> Delete</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
+              <Pencil size={15} aria-hidden="true" /> Edit
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => setDeleting(true)}>
+              <Trash size={15} aria-hidden="true" /> Delete
+            </button>
           </>
         }
       />
@@ -45,7 +59,15 @@ export function OrganizationPage() {
         <Panel title="Details">
           <dl className="details">
             <dt>Website</dt>
-            <dd>{org.website ? <a href={org.website} target="_blank" rel="noreferrer">{org.website.replace(/^https?:\/\//, '')}</a> : '—'}</dd>
+            <dd>
+              {org.website ? (
+                <a href={org.website} target="_blank" rel="noreferrer">
+                  {org.website.replace(/^https?:\/\//, '')}
+                </a>
+              ) : (
+                '—'
+              )}
+            </dd>
             <dt>Industry</dt>
             <dd>{org.industry ?? '—'}</dd>
             <dt>Notes</dt>
@@ -55,7 +77,15 @@ export function OrganizationPage() {
         <Panel
           title="Contacts"
           hint={`${org.contacts.length}`}
-          actions={<button type="button" className="btn btn-secondary btn-small" onClick={() => setAdding('contact')}><Plus size={14} aria-hidden="true" /> Add contact</button>}
+          actions={
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              onClick={() => setAdding('contact')}
+            >
+              <Plus size={14} aria-hidden="true" /> Add contact
+            </button>
+          }
         >
           {org.contacts.length === 0 ? (
             <EmptyState>No contacts yet.</EmptyState>
@@ -64,7 +94,9 @@ export function OrganizationPage() {
               {org.contacts.map((contact) => (
                 <li key={contact.id}>
                   <div>
-                    <Link to={`/contacts/${contact.id}`} className="title">{contact.name}</Link>
+                    <Link to={`/contacts/${contact.id}`} className="title">
+                      {contact.name}
+                    </Link>
                     <div className="meta">{contact.job_title ?? ''}</div>
                   </div>
                   <StatusChip status={contact.status} />
@@ -76,7 +108,15 @@ export function OrganizationPage() {
         <Panel
           title="Deals"
           hint={`${org.deals.length}`}
-          actions={<button type="button" className="btn btn-secondary btn-small" onClick={() => setAdding('deal')}><Plus size={14} aria-hidden="true" /> Add deal</button>}
+          actions={
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              onClick={() => setAdding('deal')}
+            >
+              <Plus size={14} aria-hidden="true" /> Add deal
+            </button>
+          }
         >
           {org.deals.length === 0 ? (
             <EmptyState>No deals yet.</EmptyState>
@@ -85,12 +125,22 @@ export function OrganizationPage() {
               {org.deals.map((deal) => (
                 <li key={deal.id}>
                   <div>
-                    <Link to={`/deals/${deal.id}`} className="title">{deal.name}</Link>
+                    <Link to={`/deals/${deal.id}`} className="title">
+                      {deal.name}
+                    </Link>
                     <div className="meta">
-                      <span className="mono">{money(deal.value)}</span> · {deal.is_late ? <span className="late-date">{longDate(deal.close_date)}</span> : longDate(deal.close_date)}
+                      <span className="mono">{money(deal.value)}</span> ·{' '}
+                      {deal.is_late ? (
+                        <span className="late-date">{longDate(deal.close_date)}</span>
+                      ) : (
+                        longDate(deal.close_date)
+                      )}
                     </div>
                   </div>
-                  <span className="actions">{deal.is_late && <LateTag />}<StageChip stage={deal.stage} /></span>
+                  <span className="actions">
+                    {deal.is_late && <LateTag />}
+                    <StageChip stage={deal.stage} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -98,7 +148,9 @@ export function OrganizationPage() {
         </Panel>
       </div>
       {editing && <OrganizationForm organization={org} onClose={() => setEditing(false)} />}
-      {adding === 'contact' && <ContactForm organizationId={org.id} onClose={() => setAdding(null)} />}
+      {adding === 'contact' && (
+        <ContactForm organizationId={org.id} onClose={() => setAdding(null)} />
+      )}
       {adding === 'deal' && <DealForm organizationId={org.id} onClose={() => setAdding(null)} />}
       <ConfirmDeleteDialog
         open={deleting}

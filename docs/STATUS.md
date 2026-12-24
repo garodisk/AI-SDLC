@@ -12,11 +12,16 @@ The MVP is built and merged into `main`. Working on the harness on the `harness`
 - **Review:** reviewed against `docs/REVIEW.md`, and every finding fixed (see [Review findings](#review-findings-23-dec-2026-all-fixed)). 100 backend tests (pytest), 44 frontend tests (Vitest) and 33 end-to-end tests (Playwright in Chrome) pass.
 - **Harness, docs reorganized:** the MVP's `intent.md` and `plan.md` moved to `docs/changes/mvp/`. `docs/spec.md` now describes the whole product as it stands today, with the problem statement, the agreed concerns folded in as rules, and the API as built. `AGENTS.md` says to read `docs/spec.md` first and only the current change's folder in `docs/changes/<branch name>/`. `docs/REVIEW.md` flags code that `docs/spec.md` doesn't describe.
 - **Harness, coding standards:** `docs/STANDARDS.md` says how code is written here. `AGENTS.md` points to it, and `docs/REVIEW.md` checks every change against it.
+- **Harness, checks:** `npm run check` runs Prettier and ESLint (typescript-eslint, React Hooks and jsx-a11y recommended rules) for the frontend, `ruff format` and `ruff check` for the backend, a complexity of at most 15 per function (ESLint's `complexity`, ruff's C901), `tsc` and `ty`, gitleaks over the files and the history (the git-ignored `.env` is allowed), and `npm test` with unit test coverage of at least 80%. `npm run check:quick` skips the end-to-end tests and `npm run format` fixes the formatting. No rule was weakened and no check is suppressed.
+- **Harness, what the checks found, all fixed:**
+  - Backend: `seed.fill` had a complexity of 24, so it's now a class with one short method per step, and the sample data is byte-for-byte unchanged. The dashboard's monthly figures are typed. A new `db.inserted_id` replaces five unchecked `inserted_primary_key[0]` reads. Unsorted imports, an unused import, two unused `noqa` comments and nested `with` statements are cleaned up.
+  - Frontend: `ContactForm` (20) and `DealForm` (28) were over the complexity limit and are split. The four `autoFocus` props are gone, and a dialog's first field still gets focus through `FormDialog`. The combobox has the ARIA attributes it needs. `useReturnFocus` no longer reads a ref while rendering. `Board` no longer sets state in an effect, and its two `eslint-disable` comments (here and in `DataTable`) are gone. `DealCard` is semantically correct. `DealForm` uses `useWatch` in place of `watch()`.
+  - Frontend unit test coverage went from 33% to 99.7% (statements), with 605 tests in place of 44. The backend is at 99%. All 33 end-to-end tests still pass.
 - **Next:** the Test stage. Walk through it in Chrome as a salesperson would (success criterion 8), and judge whether you'd use it every day (criterion 11).
 
 ## Running it
 
-You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome.
+You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `npm run check` also needs [gitleaks](https://github.com/gitleaks/gitleaks#installing).
 
 ```
 npm install     # once
@@ -29,7 +34,10 @@ The API runs on port 8000 and the web app on port 5173. Your data is kept in `da
 |---|---|
 | `npm run dev` | Starts the API and the web app together. |
 | `npm run seed` | Puts the sample data back, replacing everything. |
-| `npm test` | Runs all three test suites (API, then web, then end to end), carrying on after a failure, and exits with 1 if any failed. |
+| `npm test` | Runs all three test suites (API, then web, then end to end), carrying on after a failure, and exits with 1 if any failed, or if unit test coverage is under 80%. |
+| `npm run check` | Runs every check: formatting, lint, complexity, types, secrets and `npm test`. Carries on after a failure and exits with 1 if any failed. |
+| `npm run check:quick` | The same without the end-to-end tests. |
+| `npm run format` | Fixes the formatting of the frontend (Prettier) and the backend (ruff). |
 | `npm run test:api` / `test:web` / `test:e2e` | Runs one suite. |
 | `npm run api:types` | Regenerates the frontend's API types after an API change. |
 
@@ -96,3 +104,8 @@ A review of the `mvp` branch against `main`, following `docs/REVIEW.md`, found 3
 
 - Opening a record that doesn't exist shows "That deal doesn't exist." Chrome's console still logs the 404 from the request behind it.
 - The date and time fields use Chrome's own pickers, so they follow your computer's date format and not the app's.
+- Found by the new unit tests and not fixed, because they change behaviour and so need a decision (none is confirmed in Chrome yet):
+  - Dropping a card that is held while a refresh removes its deal (say it was deleted elsewhere) throws in `Board.tsx`'s `handleEnd`, which should treat it like a cancelled drag.
+  - Releasing the pointer outside every column drops the card where it last hovered and doesn't put it back. The comment above `lastOver` says the last target is kept for one frame only.
+  - If the pipeline's refetch fails after a failed move, `PipelinePage` replaces the whole board with the error and doesn't keep it on screen with the toast.
+  - `Panel` has no accessible name when `title` isn't a plain string and `labelledBy` isn't given. Nothing uses it that way today.

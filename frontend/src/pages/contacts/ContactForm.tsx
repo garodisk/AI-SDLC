@@ -1,7 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { useSaveContact, type Contact, type ContactDetail, type Status } from '../../api/contacts';
+import {
+  useSaveContact,
+  type Contact,
+  type ContactDetail,
+  type ContactIn,
+  type Status,
+} from '../../api/contacts';
 import { useOrganizations } from '../../api/organizations';
 import { Combobox } from '../../components/fields/Combobox';
 import { Field } from '../../components/fields/Field';
@@ -19,9 +25,33 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
+function startingValues(contact?: Contact | ContactDetail, organizationId?: number): Values {
+  return {
+    name: contact?.name ?? '',
+    email: contact?.email ?? '',
+    phone: contact?.phone ?? '',
+    job_title: contact?.job_title ?? '',
+    organization_id: contact ? (contact.organization_id ?? null) : (organizationId ?? null),
+    status: (contact?.status ?? 'lead') as Status,
+  };
+}
+
+/** The form keeps empty text as '', the API wants it as null. */
+function toContactIn(values: Values): ContactIn {
+  return {
+    ...values,
+    email: values.email || null,
+    phone: values.phone || null,
+    job_title: values.job_title || null,
+  };
+}
+
 /** New or edit contact, in a dialog. Mount it only while it's open. */
 export function ContactForm({
-  contact, organizationId, onClose, onSaved,
+  contact,
+  organizationId,
+  onClose,
+  onSaved,
 }: {
   contact?: Contact | ContactDetail;
   organizationId?: number;
@@ -31,30 +61,20 @@ export function ContactForm({
   const toast = useToast();
   const save = useSaveContact();
   const organizations = useOrganizations();
-  const { register, handleSubmit, control, formState: { errors } } = useForm<Values>({
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: contact?.name ?? '',
-      email: contact?.email ?? '',
-      phone: contact?.phone ?? '',
-      job_title: contact?.job_title ?? '',
-      organization_id: contact ? contact.organization_id ?? null : organizationId ?? null,
-      status: (contact?.status ?? 'lead') as Status,
-    },
+    defaultValues: startingValues(contact, organizationId),
   });
 
   const submit = handleSubmit(async (values) => {
     let saved;
     try {
-      saved = await save.mutateAsync({
-        id: contact?.id,
-        data: {
-          ...values,
-          email: values.email || null,
-          phone: values.phone || null,
-          job_title: values.job_title || null,
-        },
-      });
+      saved = await save.mutateAsync({ id: contact?.id, data: toContactIn(values) });
     } catch {
       return; // The dialog shows the server's message from `save.error`.
     }
@@ -73,7 +93,7 @@ export function ContactForm({
       error={save.error?.message}
     >
       <Field label="Name" required full error={errors.name?.message}>
-        <input className="input" autoFocus {...register('name')} />
+        <input className="input" {...register('name')} />
       </Field>
       <Field label="Email" error={errors.email?.message}>
         <input className="input" type="email" {...register('email')} />
@@ -86,25 +106,32 @@ export function ContactForm({
       </Field>
       <Field label="Status" required>
         <select {...register('status')}>
-          {STATUS_ORDER.map((status) => <option key={status} value={status}>{STATUSES[status].label}</option>)}
+          {STATUS_ORDER.map((status) => (
+            <option key={status} value={status}>
+              {STATUSES[status].label}
+            </option>
+          ))}
         </select>
       </Field>
       <Field label="Organization" full>
         {(fieldProps) => (
-        <Controller
-          control={control}
-          name="organization_id"
-          render={({ field }) => (
-            <Combobox
-              {...fieldProps}
-              value={field.value}
-              onChange={field.onChange}
-              placeholder="No organization"
-              noneLabel="No organization"
-              options={(organizations.data ?? []).map((org) => ({ value: org.id, label: org.name }))}
-            />
-          )}
-        />
+          <Controller
+            control={control}
+            name="organization_id"
+            render={({ field }) => (
+              <Combobox
+                {...fieldProps}
+                value={field.value}
+                onChange={field.onChange}
+                placeholder="No organization"
+                noneLabel="No organization"
+                options={(organizations.data ?? []).map((org) => ({
+                  value: org.id,
+                  label: org.name,
+                }))}
+              />
+            )}
+          />
         )}
       </Field>
     </FormDialog>

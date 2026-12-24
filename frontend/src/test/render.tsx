@@ -21,10 +21,15 @@ export function fakeApi(routes: Routes) {
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, path, body });
     const handler = routes[`${method} ${path}`];
-    if (!handler) return new Response(JSON.stringify({ detail: `No fake for ${method} ${path}` }), { status: 404 });
+    if (!handler)
+      return new Response(JSON.stringify({ detail: `No fake for ${method} ${path}` }), {
+        status: 404,
+      });
     const result = await handler(body);
     if (result instanceof Response) return result;
-    return result === undefined ? new Response(null, { status: 204 }) : new Response(JSON.stringify(result), { status: 200 });
+    return result === undefined
+      ? new Response(null, { status: 204 })
+      : new Response(JSON.stringify(result), { status: 200 });
   });
   vi.stubGlobal('fetch', fetchMock);
   return calls;
@@ -36,7 +41,9 @@ export function failure(status: number, detail: string): Response {
 }
 
 export function renderWithApp(ui: ReactElement) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>

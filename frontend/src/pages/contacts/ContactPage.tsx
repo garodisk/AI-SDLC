@@ -21,22 +21,42 @@ export function ContactPage() {
   const remove = useDeleteContact();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const back = <Link to="/contacts" className="back"><ChevronLeft size={14} aria-hidden="true" /> Contacts</Link>;
+  const back = (
+    <Link to="/contacts" className="back">
+      <ChevronLeft size={14} aria-hidden="true" /> Contacts
+    </Link>
+  );
 
   if (query.isPending) return <Loading what="the contact" />;
-  if (query.error) return <>{back}<LoadError error={query.error} /></>;
+  if (query.error)
+    return (
+      <>
+        {back}
+        <LoadError error={query.error} />
+      </>
+    );
   const contact = query.data;
 
   return (
     <>
       <PageHeader
         before={back}
-        title={<>{contact.name} <StatusChip status={contact.status} /></>}
-        sub={[contact.job_title, contact.organization_name].filter(Boolean).join(' at ') || undefined}
+        title={
+          <>
+            {contact.name} <StatusChip status={contact.status} />
+          </>
+        }
+        sub={
+          [contact.job_title, contact.organization_name].filter(Boolean).join(' at ') || undefined
+        }
         actions={
           <>
-            <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}><Pencil size={15} aria-hidden="true" /> Edit</button>
-            <button type="button" className="btn btn-secondary" onClick={() => setDeleting(true)}><Trash size={15} aria-hidden="true" /> Delete</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
+              <Pencil size={15} aria-hidden="true" /> Edit
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => setDeleting(true)}>
+              <Trash size={15} aria-hidden="true" /> Delete
+            </button>
           </>
         }
       />
@@ -45,11 +65,21 @@ export function ContactPage() {
           <Panel title="Details">
             <dl className="details">
               <dt>Organization</dt>
-              <dd>{contact.organization_id ? <Link to={`/organizations/${contact.organization_id}`}>{contact.organization_name}</Link> : '—'}</dd>
+              <dd>
+                {contact.organization_id ? (
+                  <Link to={`/organizations/${contact.organization_id}`}>
+                    {contact.organization_name}
+                  </Link>
+                ) : (
+                  '—'
+                )}
+              </dd>
               <dt>Job title</dt>
               <dd>{contact.job_title ?? '—'}</dd>
               <dt>Email</dt>
-              <dd>{contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : '—'}</dd>
+              <dd>
+                {contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : '—'}
+              </dd>
               <dt>Phone</dt>
               <dd>{contact.phone ?? '—'}</dd>
             </dl>
@@ -62,10 +92,18 @@ export function ContactPage() {
                 {contact.deals.map((deal) => (
                   <li key={deal.id}>
                     <div>
-                      <Link to={`/deals/${deal.id}`} className="title">{deal.name}</Link>
-                      <div className="meta"><span className="mono">{money(deal.value)}</span> · {longDate(deal.close_date)}</div>
+                      <Link to={`/deals/${deal.id}`} className="title">
+                        {deal.name}
+                      </Link>
+                      <div className="meta">
+                        <span className="mono">{money(deal.value)}</span> ·{' '}
+                        {longDate(deal.close_date)}
+                      </div>
                     </div>
-                    <span className="actions">{deal.is_late && <LateTag />}<StageChip stage={deal.stage} /></span>
+                    <span className="actions">
+                      {deal.is_late && <LateTag />}
+                      <StageChip stage={deal.stage} />
+                    </span>
                   </li>
                 ))}
               </ul>

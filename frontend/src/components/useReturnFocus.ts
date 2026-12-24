@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 /**
  * Radix gives focus back only to its own Trigger, and these dialogs are opened
@@ -11,8 +11,10 @@ import { useRef } from 'react';
  */
 export function useReturnFocus(open: boolean) {
   const opener = useRef<Element | null>(null);
-  // Read during render: by the time effects run, Radix has already moved focus.
-  if (open && opener.current === null) opener.current = openerOf(document.activeElement);
+  // A layout effect, not an ordinary one: those run after Radix has moved focus into the dialog.
+  useLayoutEffect(() => {
+    if (open && opener.current === null) opener.current = openerOf(document.activeElement);
+  }, [open]);
   return (event: Event) => {
     const element = opener.current;
     opener.current = null;

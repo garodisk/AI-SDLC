@@ -33,8 +33,17 @@ export function PipelinePage() {
 
   return (
     <>
-      <PipelineBand board={pipeline.data} search={search} onSearch={setSearch} onNew={() => setForm({})} />
-      {pipeline.isPending ? <Loading what="the pipeline" /> : pipeline.error ? <LoadError error={pipeline.error} /> : (
+      <PipelineBand
+        board={pipeline.data}
+        search={search}
+        onSearch={setSearch}
+        onNew={() => setForm({})}
+      />
+      {pipeline.isPending ? (
+        <Loading what="the pipeline" />
+      ) : pipeline.error ? (
+        <LoadError error={pipeline.error} />
+      ) : (
         <Board
           board={pipeline.data}
           search={search}
