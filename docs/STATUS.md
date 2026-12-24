@@ -11,6 +11,7 @@ The MVP is built and merged into `main`. Working on the harness on the `harness`
 - **Build:** the MVP is built, following its plan phase by phase. Every test in the plan's Proof section is written and passing.
 - **Review:** reviewed against `docs/REVIEW.md`, and every finding fixed (see [Review findings](#review-findings-23-dec-2026-all-fixed)). 100 backend tests (pytest), 44 frontend tests (Vitest) and 33 end-to-end tests (Playwright in Chrome) pass.
 - **Harness, docs reorganized:** the MVP's `intent.md` and `plan.md` moved to `docs/changes/mvp/`. `docs/spec.md` now describes the whole product as it stands today, with the problem statement, the agreed concerns folded in as rules, and the API as built. `AGENTS.md` says to read `docs/spec.md` first and only the current change's folder in `docs/changes/<branch name>/`. `docs/REVIEW.md` flags code that `docs/spec.md` doesn't describe.
+- **Harness, coding standards:** `docs/STANDARDS.md` says how code is written here. `AGENTS.md` points to it, and `docs/REVIEW.md` checks every change against it.
 - **Next:** the Test stage. Walk through it in Chrome as a salesperson would (success criterion 8), and judge whether you'd use it every day (criterion 11).
 
 ## Running it

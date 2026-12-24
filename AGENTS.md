@@ -10,6 +10,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 - `docs/changes/<branch name>/`: one folder per change, named after its branch, with its `intent.md` (what the change is for) and `plan.md` (how it gets built)
 - `docs/TECH_STACK.md`: the stack
 - `docs/BRAND.md`: the look, for UI work
+- `docs/STANDARDS.md`: how code is written in this repo. Follow it in every change
 - `docs/STATUS.md`: what's done so far
 
 Only read the current change's folder, the one named after the branch you're on. The other folders are history: what's still true from them is already in `docs/spec.md`. A change updates `docs/spec.md` so it describes the product as it will be once the change is merged.
