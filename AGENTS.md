@@ -40,4 +40,10 @@ The two unit test suites fail if their coverage is under 80%.
 
 The end-to-end tests start their own API and web servers, with their own database and ports (8100 and 5174), so they can run while `npm run dev` is running and they never touch your data.
 
+## Hooks
+
+- A git pre-commit hook (lefthook, `lefthook.yml`) formats the staged files, then lints them, checks the types and runs gitleaks over what is staged. It skips the tests. `npm install` sets it up.
+- When you finish a turn, a Stop hook (`.claude/hooks/check-on-stop.mjs`) runs `npm run check:quick`. If it fails, you are sent the failures once to fix, and the next stop is allowed, so it can't loop.
+- A PreToolUse hook (`.claude/hooks/block-env-edits.mjs`) blocks any edit to `.env`, which holds secrets. If one is needed, ask the user to make it. Its tests run with `node --test .claude/hooks/`.
+
 Update `docs/STATUS.md` when you finish a piece of work

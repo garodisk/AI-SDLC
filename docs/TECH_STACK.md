@@ -45,3 +45,8 @@ The checks use these tools, all configured in the repo:
 2. Backend: `ruff format` and `ruff check` and coverage from pytest-cov (`pyproject.toml`), and `ty` for types
 3. Both: a cyclomatic complexity of at most 15 per function (ESLint's `complexity` rule, ruff's C901 rule), and at least 80% unit test coverage
 4. Secrets: gitleaks (`.gitleaks.toml`), which scans the files and the git history. It's the one tool installed outside npm and uv: see https://github.com/gitleaks/gitleaks#installing. The git-ignored `.env` is allowed.
+
+Hooks keep the checks from being skipped:
+
+1. A git pre-commit hook, run by lefthook (`lefthook.yml`, installed by `npm install`), formats the staged files, then lints, type checks and runs gitleaks on what is staged. It leaves out the tests to stay quick.
+2. Two hooks for the coding agent, Claude Code (`.claude/settings.json`, scripts in `.claude/hooks/`): one runs `npm run check:quick` when a turn finishes and sends a failure back once, and one blocks any edit to `.env`.
