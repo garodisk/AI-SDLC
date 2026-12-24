@@ -1,15 +1,16 @@
 # Status
 
-Working on the MVP on the `mvp` branch.
+The MVP is built and merged into `main`. Working on the harness on the `harness` branch.
 
-- **Plan:** done. `docs/intent.md` was updated after an interview, adding the business behind the sample data, what deleting each record does to linked records, stage probabilities, what moving a deal to Won or Lost changes, which timelines show which activities, the dashboard's 12-month window, sample data size and relative dates, Chrome at 1280px and wider, and success criteria for speed, keyboard use, contrast and daily use.
+- **Plan:** done. The MVP's intent (now `docs/changes/mvp/intent.md`) was updated after an interview, adding the business behind the sample data, what deleting each record does to linked records, stage probabilities, what moving a deal to Won or Lost changes, which timelines show which activities, the dashboard's 12-month window, sample data size and relative dates, Chrome at 1280px and wider, and success criteria for speed, keyboard use, contrast and daily use.
 - **Design:** `docs/spec.md` written: requirements, screens, look and feel, sample data and technical design, with 11 concerns at the top, all agreed as proposed. `docs/TECH_STACK.md` now names the frontend libraries, the bundled fonts and Chrome as the supported browser.
 - **Design, mockups:** three directions in `docs/mockups/`, each an HTML file with a dashboard and a pipeline screenshot: `1-midnight-rail`, `2-ledger` and `3-colour-band`. They share their sample figures through `shared.js`.
 - **Design, chosen:** mockup 1's dashboard and shell with mockup 3's pipeline, full width, with no sideways scrolling. It's drawn in `docs/mockups/4-chosen.html` and recorded in `docs/spec.md` under "Chosen design".
-- **Build, plan:** `docs/plan.md` written, covering files that change, the order of work in 8 phases, risks, and proof (pytest, Vitest and Playwright tests mapped to the success criteria). No code yet.
+- **Build, plan:** the MVP's plan (now `docs/changes/mvp/plan.md`) written, covering files that change, the order of work in 8 phases, risks, and proof (pytest, Vitest and Playwright tests mapped to the success criteria). No code yet.
 - **Build, plan revised:** the backend keeps one module per kind of record, with routers that only handle HTTP. `stages.py` and `pipeline.py` replace `rules.py`, `positions.py` and `queries.py`. Alembic migrations start from day one. The frontend's API types are generated from the server's OpenAPI description, and the frontend has one API file per area.
-- **Build:** the MVP is built, following `docs/plan.md` phase by phase. Every test in the plan's Proof section is written and passing.
+- **Build:** the MVP is built, following its plan phase by phase. Every test in the plan's Proof section is written and passing.
 - **Review:** reviewed against `docs/REVIEW.md`, and every finding fixed (see [Review findings](#review-findings-23-dec-2026-all-fixed)). 100 backend tests (pytest), 44 frontend tests (Vitest) and 33 end-to-end tests (Playwright in Chrome) pass.
+- **Harness, docs reorganized:** the MVP's `intent.md` and `plan.md` moved to `docs/changes/mvp/`. `docs/spec.md` now describes the whole product as it stands today, with the problem statement, the agreed concerns folded in as rules, and the API as built. `AGENTS.md` says to read `docs/spec.md` first and only the current change's folder in `docs/changes/<branch name>/`. `docs/REVIEW.md` flags code that `docs/spec.md` doesn't describe.
 - **Next:** the Test stage. Walk through it in Chrome as a salesperson would (success criterion 8), and judge whether you'd use it every day (criterion 11).
 
 ## Running it
