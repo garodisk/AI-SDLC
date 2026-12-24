@@ -50,3 +50,5 @@ Hooks keep the checks from being skipped:
 
 1. A git pre-commit hook, run by lefthook (`lefthook.yml`, installed by `npm install`), formats the staged files, then lints, type checks and runs gitleaks on what is staged. It leaves out the tests to stay quick.
 2. Two hooks for the coding agent, Claude Code (`.claude/settings.json`, scripts in `.claude/hooks/`): one runs `npm run check:quick` when a turn finishes and sends a failure back once, and one blocks any edit to `.env`.
+
+CI runs on GitHub Actions (`.github/workflows/ci.yml`): one job, `check`, on every push to any branch. It runs gitleaks over the files and the whole history first, then installs Node and uv and runs `npm run check` with the Google Chrome that is already on the runner. A failed run uploads the Playwright HTML report. It uses no secrets.
