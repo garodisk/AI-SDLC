@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { activity } from '../../test/fixtures';
-import { failure, fakeApi, renderWithApp } from '../../test/render';
+import { failure, fakeApi, findToastButton, renderWithApp } from '../../test/render';
 import { FollowUps } from './FollowUps';
 
 describe('FollowUps', () => {
@@ -22,7 +22,7 @@ describe('FollowUps', () => {
     expect(screen.queryByText('Send revised proposal')).not.toBeInTheDocument();
     expect(screen.getByText('No follow-ups due in the next 7 days.')).toBeInTheDocument();
 
-    const undo = await screen.findByRole('button', { name: 'Undo' });
+    const undo = await findToastButton('Undo');
     await act(() => user.click(undo));
     await waitFor(() => expect(screen.getByText('Send revised proposal')).toBeInTheDocument());
     expect(calls.map((c) => c.body)).toEqual([{ done: true }, { done: false }]);
@@ -66,7 +66,8 @@ describe('FollowUps', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('checkbox', { name: 'Mark done: Send the contract' }));
-    await act(async () => user.click(await screen.findByRole('button', { name: 'Undo' })));
+    const undo = await findToastButton('Undo');
+    await act(() => user.click(undo));
     expect(await screen.findByText("Couldn't undo: The server had a problem.")).toBeInTheDocument();
     expect(screen.queryByText('Send the contract')).not.toBeInTheDocument();
   });

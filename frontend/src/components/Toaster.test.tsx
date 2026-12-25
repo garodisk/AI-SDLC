@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import { findToastButton } from '../test/render';
 import { Toaster, useToast, type ToastMessage } from './Toaster';
 
 function Trigger({ message, label = 'Show' }: { message: ToastMessage; label?: string }) {
@@ -35,7 +36,7 @@ describe('Toaster', () => {
     const user = renderToaster({ title: 'Deal saved' });
     await user.click(screen.getByRole('button', { name: 'Show' }));
     await screen.findByText('Deal saved');
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(await findToastButton('Close'));
     expect(screen.queryByText('Deal saved')).not.toBeInTheDocument();
   });
 
@@ -43,7 +44,7 @@ describe('Toaster', () => {
     const onClick = vi.fn();
     const user = renderToaster({ title: 'Deal deleted', action: { label: 'Undo', onClick } });
     await user.click(screen.getByRole('button', { name: 'Show' }));
-    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    await user.click(await findToastButton('Undo'));
     expect(onClick).toHaveBeenCalledOnce();
   });
 
