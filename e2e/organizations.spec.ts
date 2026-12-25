@@ -8,7 +8,8 @@ test('add, search, sort, edit and delete an organization', async ({ page }) => {
   await dialog.getByLabel('Website').fill('zephyr.dev');
   await dialog.getByLabel('Industry').selectOption('Manufacturing');
   await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Organization saved')).toBeVisible();
+  // Exact, because the toast also puts "Notification Organization saved" in a hidden live region.
+  await expect(page.getByText('Organization saved', { exact: true })).toBeVisible();
   await expect(dialog).toBeHidden();
 
   await page.getByRole('searchbox', { name: 'Search organizations' }).fill('zephyr');
