@@ -69,24 +69,24 @@ export function DashboardPage() {
           sub={change.text}
           trend={change.trend}
           icon={TrendingUp}
-          tint="#D2F8EE"
-          ink="#037C5C"
+          tint="var(--sea-green-tint)"
+          ink="var(--sea-green-text)"
         />
         <KpiTile
           label="Open pipeline"
           value={money(headline.open_value)}
           sub={`${plural(headline.open_count, 'open deal')}, ${headline.late_count} late`}
           icon={Kanban}
-          tint="#D4EAF1"
-          ink="#0E7699"
+          tint="var(--cerulean-tint)"
+          ink="var(--cerulean-text)"
         />
         <KpiTile
           label="Expected revenue"
           value={money(headline.expected_revenue)}
           sub="Value × probability of close"
           icon={Target}
-          tint="#FFF4DE"
-          ink="#896825"
+          tint="var(--marigold-tint)"
+          ink="var(--marigold-text)"
         />
         <KpiTile
           label="Win rate"
@@ -97,8 +97,8 @@ export function DashboardPage() {
               : 'No deals closed in the last 12 months'
           }
           icon={CircleCheck}
-          tint="#FEEAE4"
-          ink="#A05A45"
+          tint="var(--coral-tint)"
+          ink="var(--coral-text)"
         />
         <RevenueChart months={months} />
         <StageBreakdown stages={by_stage} expected={headline.expected_revenue} />

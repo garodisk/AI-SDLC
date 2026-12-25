@@ -63,7 +63,7 @@
 }
 .chart-tip {
   background: var(--midnight);
-  color: #fff;
+  color: var(--white);
   border-radius: 8px;
   padding: 8px 10px;
   font-size: 12px;
@@ -130,7 +130,7 @@
   font-size: 13px;
 }
 .stage-total b {
-  color: var(--midnight);
+  color: var(--ink);
   font-family: var(--font-mono);
   font-weight: 500;
 }
@@ -188,15 +188,15 @@
   margin-bottom: 4px;
 }
 .fu-count {
-  background: #e8eef0;
-  color: var(--midnight);
+  background: var(--count-bg);
+  color: var(--ink);
   border-radius: 10px;
   padding: 0 7px;
   font-size: 11px;
 }
 .fu-count.is-overdue {
   background: var(--raspberry-text);
-  color: #fff;
+  color: var(--on-strong);
 }
 .fu-list {
   list-style: none;

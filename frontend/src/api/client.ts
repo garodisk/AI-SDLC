@@ -47,6 +47,7 @@ export const KEYS = {
   deals: ['deals'],
   pipeline: ['pipeline'],
   dashboard: ['dashboard'],
+  settings: ['settings'],
   deleteImpact: ['delete-impact'],
 } as const satisfies Record<string, QueryKey>;
 

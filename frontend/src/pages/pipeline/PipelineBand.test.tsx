@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { vi } from 'vitest';
 import type { Board } from '../../api/pipeline';
 import { board, deal } from '../../test/fixtures';
 import { boardWithTotals } from '../../test/pipeline';
+import { renderWithApp } from '../../test/render';
 import { PipelineBand } from './PipelineBand';
 
 const figures: Board = boardWithTotals([
@@ -18,7 +19,7 @@ const figures: Board = boardWithTotals([
 function renderBand(shown?: Board, search = '') {
   const onNew = vi.fn();
   const onSearch = vi.fn();
-  render(<PipelineBand board={shown} search={search} onSearch={onSearch} onNew={onNew} />);
+  renderWithApp(<PipelineBand board={shown} search={search} onSearch={onSearch} onNew={onNew} />);
   return { onNew, onSearch };
 }
 
@@ -55,6 +56,14 @@ describe('PipelineBand', () => {
     expect(screen.queryByTestId('open-value')).not.toBeInTheDocument();
   });
 
+  it('has the dark-mode toggle beside New deal, so every page has one', () => {
+    renderBand(undefined);
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim());
+    expect(names).toEqual(['New deal', 'Dark mode']);
+  });
+
   it('asks for a new deal', async () => {
     const { onNew } = renderBand(board([]));
     await userEvent.setup().click(screen.getByRole('button', { name: 'New deal' }));
@@ -68,7 +77,7 @@ describe('PipelineBand', () => {
     }
 
     it('says what it is showing, and how to drag again, while there is a search', async () => {
-      render(<Searching />);
+      renderWithApp(<Searching />);
       const user = userEvent.setup();
       expect(screen.queryByText(/Showing cards that match/)).not.toBeInTheDocument();
 

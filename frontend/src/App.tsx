@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router';
+import { useStoredTheme } from './api/settings';
 import { AppShell } from './components/AppShell';
 import { ContactPage } from './pages/contacts/ContactPage';
 import { ContactsPage } from './pages/contacts/ContactsPage';
@@ -11,6 +12,7 @@ import { PipelinePage } from './pages/pipeline/PipelinePage';
 
 /** The routes from the spec, inside the app shell. */
 export function App() {
+  useStoredTheme();
   return (
     <Routes>
       <Route element={<AppShell />}>

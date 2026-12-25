@@ -2,7 +2,12 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // The mode is page-wide state, so each test starts in the default one.
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
+});
 
 // jsdom lacks a few browser APIs that Radix and cmdk use.
 class ResizeObserverStub {

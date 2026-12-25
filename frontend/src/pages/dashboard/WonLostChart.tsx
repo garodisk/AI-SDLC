@@ -3,7 +3,7 @@ import type { Dashboard } from '../../api/dashboard';
 import { Panel } from '../../components/Panel';
 import { monthLabel } from './RevenueChart';
 
-const tick = { fill: '#4E6A74', fontSize: 11 };
+const tick = { fill: 'var(--muted)', fontSize: 11 };
 
 /** Deals won (Sea Green) and lost (grey) per month, side by side. */
 export function WonLostChart({ months }: { months: Dashboard['months'] }) {
@@ -18,11 +18,11 @@ export function WonLostChart({ months }: { months: Dashboard['months'] }) {
       actions={
         <div className="legend" aria-hidden="true">
           <span>
-            <i style={{ background: '#06D6A0' }} />
+            <i style={{ background: 'var(--sea-green)' }} />
             Won
           </span>
           <span>
-            <i style={{ background: '#B7C5CA' }} />
+            <i style={{ background: 'var(--grey)' }} />
             Lost
           </span>
         </div>
@@ -37,11 +37,16 @@ export function WonLostChart({ months }: { months: Dashboard['months'] }) {
             barGap={3}
             accessibilityLayer={false}
           >
-            <CartesianGrid stroke="#E2E9EB" vertical={false} />
-            <XAxis dataKey="label" tick={tick} tickLine={false} axisLine={{ stroke: '#E2E9EB' }} />
+            <CartesianGrid stroke="var(--line)" vertical={false} />
+            <XAxis
+              dataKey="label"
+              tick={tick}
+              tickLine={false}
+              axisLine={{ stroke: 'var(--line)' }}
+            />
             <YAxis tick={tick} tickLine={false} axisLine={false} allowDecimals={false} width={40} />
             <Tooltip
-              cursor={{ fill: '#F4F7F8' }}
+              cursor={{ fill: 'var(--card)' }}
               content={({ active, payload }) => {
                 const point = active && payload?.[0]?.payload;
                 if (!point) return null;
@@ -58,7 +63,7 @@ export function WonLostChart({ months }: { months: Dashboard['months'] }) {
             <Bar
               dataKey="won_count"
               name="Won"
-              fill="#06D6A0"
+              fill="var(--sea-green)"
               radius={[3, 3, 0, 0]}
               maxBarSize={14}
               isAnimationActive={false}
@@ -66,7 +71,7 @@ export function WonLostChart({ months }: { months: Dashboard['months'] }) {
             <Bar
               dataKey="lost_count"
               name="Lost"
-              fill="#B7C5CA"
+              fill="var(--grey)"
               radius={[3, 3, 0, 0]}
               maxBarSize={14}
               isAnimationActive={false}

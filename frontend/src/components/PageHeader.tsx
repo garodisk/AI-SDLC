@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ThemeToggle } from './ThemeToggle';
 
 export function PageHeader({
   title,
@@ -18,7 +19,10 @@ export function PageHeader({
         <h1>{title}</h1>
         {sub && <p className="sub">{sub}</p>}
       </div>
-      {actions && <div className="actions">{actions}</div>}
+      <div className="actions">
+        {actions}
+        <ThemeToggle />
+      </div>
     </header>
   );
 }

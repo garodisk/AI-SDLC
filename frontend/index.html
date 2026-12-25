@@ -5,6 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Accountable</title>
+    <script>
+      // Paints in the last chosen mode before React loads, so dark doesn't flash light first.
+      // The key is THEME_CACHE_KEY in src/lib/theme.ts.
+      try {
+        if (localStorage.getItem('accountable-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch (error) {
+        // storage blocked: the app falls back to the backend's stored mode
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

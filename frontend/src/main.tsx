@@ -15,6 +15,9 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
 import { Toaster } from './components/Toaster';
+import { initTheme } from './lib/theme';
+
+initTheme();
 
 const queryClient = new QueryClient({
   defaultOptions: {

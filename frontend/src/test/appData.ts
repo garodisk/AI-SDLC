@@ -78,4 +78,5 @@ export const APP_ROUTES: Routes = {
   'GET /api/contacts/2': () => maya,
   'GET /api/organizations': () => [northwindRow],
   'GET /api/organizations/1': () => northwind,
+  'GET /api/settings': () => ({ theme: 'light' }),
 };
