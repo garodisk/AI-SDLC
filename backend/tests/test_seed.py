@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from backend.app import clock, seed
-from backend.app.db import activities, contacts, deals, make_engine, metadata, organizations
+from backend.app.db import activities, contacts, deals, make_engine, organizations
 from backend.app.main import create_app
 
 from .conftest import TODAY
@@ -94,7 +94,7 @@ def test_same_data_twice_on_the_same_day(tmp_path):
             dumps.append(
                 {
                     t.name: conn.execute(select(t).order_by(t.c.id)).all()
-                    for t in metadata.sorted_tables
+                    for t in (organizations, contacts, deals, activities)
                 }
             )
     assert dumps[0] == dumps[1]

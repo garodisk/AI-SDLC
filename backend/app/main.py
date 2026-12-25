@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from . import config, db, errors, seed
-from .routers import activities, contacts, dashboard, deals, organizations, pipeline
+from .routers import activities, contacts, dashboard, deals, organizations, pipeline, settings
 
 
 def _readable(error: dict) -> str:
@@ -59,7 +59,7 @@ def create_app(db_path: Path | None = None) -> FastAPI:
             {"detail": " ".join(_readable(e) for e in exc.errors())}, status_code=422
         )
 
-    for module in (organizations, contacts, deals, activities, pipeline, dashboard):
+    for module in (organizations, contacts, deals, activities, pipeline, dashboard, settings):
         app.include_router(module.router, prefix="/api")
 
     @app.get("/api/health", tags=["health"])
