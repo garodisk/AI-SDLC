@@ -1,0 +1,39 @@
+# Git hooks. `npm install` sets them up (the `prepare` script runs `lefthook install`).
+#
+# Before each commit: format the staged files, then lint them, check the types
+# and look for secrets in what is staged. The tests are left out so that it
+# stays quick: `npm run check` runs them.
+#
+# Each glob has two patterns because `dir/**/*.ext` doesn't match a file that is
+# directly in `dir`.
+pre-commit:
+  jobs:
+    - name: format frontend
+      glob: ["frontend/*.{ts,tsx,js,json,css,html}", "frontend/**/*.{ts,tsx,js,json,css,html}"]
+      run: npx prettier --write --ignore-unknown --ignore-path frontend/.prettierignore {staged_files}
+      stage_fixed: true
+
+    - name: format backend
+      glob: ["backend/*.py", "backend/**/*.py"]
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+
+    - name: lint frontend
+      glob: ["frontend/*.{ts,tsx,js}", "frontend/**/*.{ts,tsx,js}"]
+      root: frontend/
+      run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
+
+    - name: lint backend
+      glob: ["backend/*.py", "backend/**/*.py"]
+      run: uv run ruff check {staged_files}
+
+    - name: types frontend
+      glob: ["frontend/*.{ts,tsx}", "frontend/**/*.{ts,tsx}"]
+      run: npm run typecheck -w frontend
+
+    - name: types backend
+      glob: ["backend/*.py", "backend/**/*.py"]
+      run: uv run ty check backend
+
+    - name: secrets
+      run: gitleaks git --pre-commit --staged --no-banner --redact

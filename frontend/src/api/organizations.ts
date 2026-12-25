@@ -8,8 +8,16 @@ export type Industry = NonNullable<OrganizationIn['industry']>;
 export type DeleteImpact = Schemas['DeleteImpact'];
 
 export const INDUSTRIES: Industry[] = [
-  'Software', 'Financial services', 'Healthcare', 'Retail', 'Manufacturing',
-  'Logistics', 'Education', 'Media', 'Professional services', 'Other',
+  'Software',
+  'Financial services',
+  'Healthcare',
+  'Retail',
+  'Manufacturing',
+  'Logistics',
+  'Education',
+  'Media',
+  'Professional services',
+  'Other',
 ];
 
 export function useOrganizations() {
@@ -35,7 +43,14 @@ export function useSaveOrganization() {
         method: id ? 'PUT' : 'POST',
         body: data,
       }),
-    onSuccess: () => refresh(client, [KEYS.organizations, KEYS.contacts, KEYS.deals, KEYS.pipeline, KEYS.dashboard]),
+    onSuccess: () =>
+      refresh(client, [
+        KEYS.organizations,
+        KEYS.contacts,
+        KEYS.deals,
+        KEYS.pipeline,
+        KEYS.dashboard,
+      ]),
   });
 }
 
@@ -45,7 +60,13 @@ export function useDeleteOrganization() {
     mutationFn: (id: number) => api<void>(`/api/organizations/${id}`, { method: 'DELETE' }),
     onSuccess: (_result, id) => {
       client.removeQueries({ queryKey: [...KEYS.organizations, id] });
-      return refresh(client, [KEYS.organizations, KEYS.contacts, KEYS.deals, KEYS.pipeline, KEYS.dashboard]);
+      return refresh(client, [
+        KEYS.organizations,
+        KEYS.contacts,
+        KEYS.deals,
+        KEYS.pipeline,
+        KEYS.dashboard,
+      ]);
     },
   });
 }

@@ -4,12 +4,33 @@ import type { FormEventHandler, ReactNode } from 'react';
 import { useReturnFocus } from './useReturnFocus';
 
 /**
- * A form in a dialog: title, fields, Save and Cancel. Escape cancels; Enter in a
- * single-line field saves (the browser submits the form). Radix traps focus, and
- * on close focus goes back to whatever opened the dialog.
+ * Radix's own first-field focus would also select the text in it, so an edit
+ * form's name would be replaced by the first key typed. This leaves the caret
+ * after the text instead.
+ */
+function focusFirstField(event: Event) {
+  const field = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(
+    'input, select, textarea',
+  );
+  if (!field) return;
+  event.preventDefault();
+  field.focus();
+}
+
+/**
+ * A form in a dialog: title, fields, Save and Cancel. It opens with focus in the
+ * first field. Escape cancels; Enter in a single-line field saves (the browser
+ * submits the form). Radix traps focus, and on close focus goes back to whatever
+ * opened the dialog.
  */
 export function FormDialog({
-  open, onOpenChange, title, onSubmit, saving, error, children,
+  open,
+  onOpenChange,
+  title,
+  onSubmit,
+  saving,
+  error,
+  children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -24,10 +45,17 @@ export function FormDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="dialog" aria-describedby={undefined} onCloseAutoFocus={returnFocus}>
+        <Dialog.Content
+          className="dialog"
+          aria-describedby={undefined}
+          onOpenAutoFocus={focusFirstField}
+          onCloseAutoFocus={returnFocus}
+        >
           <Dialog.Title>{title}</Dialog.Title>
           <form onSubmit={onSubmit} noValidate>
-            <div className="form-grid" style={{ marginTop: 16 }}>{children}</div>
+            <div className="form-grid" style={{ marginTop: 16 }}>
+              {children}
+            </div>
             {error && (
               <p className="form-error" role="alert">
                 <CircleExclamationPoint size={16} /> {error}
@@ -35,7 +63,9 @@ export function FormDialog({
             )}
             <div className="dialog-actions">
               <Dialog.Close asChild>
-                <button type="button" className="btn btn-secondary">Cancel</button>
+                <button type="button" className="btn btn-secondary">
+                  Cancel
+                </button>
               </Dialog.Close>
               <button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Saving…' : 'Save'}

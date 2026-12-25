@@ -23,22 +23,41 @@ export function DealPage() {
   const remove = useDeleteDeal();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const back = <Link to="/deals" className="back"><ChevronLeft size={14} aria-hidden="true" /> Deals</Link>;
+  const back = (
+    <Link to="/deals" className="back">
+      <ChevronLeft size={14} aria-hidden="true" /> Deals
+    </Link>
+  );
 
   if (query.isPending) return <Loading what="the deal" />;
-  if (query.error) return <>{back}<LoadError error={query.error} /></>;
+  if (query.error)
+    return (
+      <>
+        {back}
+        <LoadError error={query.error} />
+      </>
+    );
   const deal = query.data;
 
   return (
     <>
       <PageHeader
         before={back}
-        title={<>{deal.name} <StageChip stage={deal.stage} />{deal.is_late && <LateTag />}</>}
+        title={
+          <>
+            {deal.name} <StageChip stage={deal.stage} />
+            {deal.is_late && <LateTag />}
+          </>
+        }
         sub={deal.organization_name}
         actions={
           <>
-            <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}><Pencil size={15} aria-hidden="true" /> Edit</button>
-            <button type="button" className="btn btn-secondary" onClick={() => setDeleting(true)}><Trash size={15} aria-hidden="true" /> Delete</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
+              <Pencil size={15} aria-hidden="true" /> Edit
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => setDeleting(true)}>
+              <Trash size={15} aria-hidden="true" /> Delete
+            </button>
           </>
         }
       />
@@ -50,9 +69,17 @@ export function DealPage() {
           <Panel title="Details">
             <dl className="details">
               <dt>Organization</dt>
-              <dd><Link to={`/organizations/${deal.organization_id}`}>{deal.organization_name}</Link></dd>
+              <dd>
+                <Link to={`/organizations/${deal.organization_id}`}>{deal.organization_name}</Link>
+              </dd>
               <dt>Main contact</dt>
-              <dd>{deal.contact_id ? <Link to={`/contacts/${deal.contact_id}`}>{deal.contact_name}</Link> : '—'}</dd>
+              <dd>
+                {deal.contact_id ? (
+                  <Link to={`/contacts/${deal.contact_id}`}>{deal.contact_name}</Link>
+                ) : (
+                  '—'
+                )}
+              </dd>
               <dt>Value</dt>
               <dd className="mono">{money(deal.value)}</dd>
               <dt>Probability</dt>
@@ -60,7 +87,10 @@ export function DealPage() {
               <dt>Expected revenue</dt>
               <dd className="mono">{isOpen(deal.stage) ? money(deal.expected_revenue) : '—'}</dd>
               <dt>{isOpen(deal.stage) ? 'Expected close' : 'Closed'}</dt>
-              <dd className={`mono${deal.is_late ? ' late-date' : ''}`}>{longDate(deal.close_date)}{deal.is_late && ' (late)'}</dd>
+              <dd className={`mono${deal.is_late ? ' late-date' : ''}`}>
+                {longDate(deal.close_date)}
+                {deal.is_late && ' (late)'}
+              </dd>
             </dl>
           </Panel>
         </div>

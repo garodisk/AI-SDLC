@@ -5,7 +5,10 @@ import { STAGES, STAGE_ORDER } from '../../lib/stages';
 
 /** "⋯" on a card: Move to stage, Edit and Delete, so everything works by keyboard. */
 export function CardMenu({
-  deal, onMove, onEdit, onDelete,
+  deal,
+  onMove,
+  onEdit,
+  onDelete,
 }: {
   deal: Deal;
   onMove: (stage: Stage) => void;
@@ -28,17 +31,30 @@ export function CardMenu({
         </button>
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content className="menu" align="end" sideOffset={4} onClick={(event) => event.stopPropagation()}>
+        <Menu.Content
+          className="menu"
+          align="end"
+          sideOffset={4}
+          onClick={(event) => event.stopPropagation()}
+        >
           <Menu.Label className="menu-label">Move to stage</Menu.Label>
           {STAGE_ORDER.filter((stage) => stage !== deal.stage).map((stage) => (
             <Menu.Item key={stage} className="menu-item" onSelect={() => onMove(stage)}>
-              <span className="menu-dot" style={{ background: STAGES[stage].fill }} aria-hidden="true" />
+              <span
+                className="menu-dot"
+                style={{ background: STAGES[stage].fill }}
+                aria-hidden="true"
+              />
               {STAGES[stage].label}
             </Menu.Item>
           ))}
           <Menu.Separator className="menu-sep" />
-          <Menu.Item className="menu-item" onSelect={onEdit}><Pencil size={14} aria-hidden="true" /> Edit</Menu.Item>
-          <Menu.Item className="menu-item danger" onSelect={onDelete}><Trash size={14} aria-hidden="true" /> Delete</Menu.Item>
+          <Menu.Item className="menu-item" onSelect={onEdit}>
+            <Pencil size={14} aria-hidden="true" /> Edit
+          </Menu.Item>
+          <Menu.Item className="menu-item danger" onSelect={onDelete}>
+            <Trash size={14} aria-hidden="true" /> Delete
+          </Menu.Item>
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>

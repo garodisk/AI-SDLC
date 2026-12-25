@@ -149,7 +149,9 @@ class Deal(Model):
 
 class MoveIn(Model):
     stage: Stage
-    index: int = Field(ge=0, description="The card's place in the target column, from 0 at the top.")
+    index: int = Field(
+        ge=0, description="The card's place in the target column, from 0 at the top."
+    )
 
 
 # ---------- Activities ----------
@@ -159,7 +161,9 @@ class ActivityIn(Model):
     type: LoggedType
     contact_id: int | None = None
     deal_id: int | None = None
-    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    description: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+    ]
     occurred_at: datetime | None = None
     follow_up_date: date | None = None
 
@@ -172,7 +176,9 @@ class ActivityIn(Model):
 
 class ActivityUpdate(Model):
     type: LoggedType
-    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    description: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+    ]
     occurred_at: datetime
     follow_up_date: date | None = None
 
@@ -272,7 +278,9 @@ class StageFigures(Model):
 
 class FunnelStep(Model):
     stage: Stage
-    count: int = Field(description="Deals at this stage or past it, created in the last 12 months, Lost left out.")
+    count: int = Field(
+        description="Deals at this stage or past it, created in the last 12 months, Lost left out."
+    )
     value: int
 
 

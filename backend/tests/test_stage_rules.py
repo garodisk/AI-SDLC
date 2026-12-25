@@ -7,8 +7,13 @@ from .conftest import TODAY
 
 def put(client, deal, **changes):
     body = {
-        "name": deal["name"], "organization_id": deal["organization_id"], "contact_id": deal["contact_id"],
-        "stage": deal["stage"], "value": deal["value"], "close_date": deal["close_date"], **changes,
+        "name": deal["name"],
+        "organization_id": deal["organization_id"],
+        "contact_id": deal["contact_id"],
+        "stage": deal["stage"],
+        "value": deal["value"],
+        "close_date": deal["close_date"],
+        **changes,
     }
     response = client.put(f"/api/deals/{deal['id']}", json=body)
     assert response.status_code == 200, response.text
@@ -27,7 +32,12 @@ def stage_entries(deal):
 
 def test_usual_probabilities_match_the_intent():
     assert stages.USUAL_PROBABILITY == {
-        "new": 10, "qualified": 25, "proposal": 50, "negotiation": 75, "won": 100, "lost": 0,
+        "new": 10,
+        "qualified": 25,
+        "proposal": 50,
+        "negotiation": 75,
+        "won": 100,
+        "lost": 0,
     }
 
 
@@ -69,7 +79,9 @@ def test_won_and_lost_set_the_close_date_to_today(client, make, stage):
     deal = make.deal(make.org(), stage="negotiation", close_date="2027-02-01")
     assert move(client, deal, stage)["close_date"] == TODAY.isoformat()
     other = make.deal(make.org("Other"), stage="negotiation", close_date="2027-02-01")
-    assert put(client, other, stage=stage, close_date="2027-05-05")["close_date"] == TODAY.isoformat()
+    assert (
+        put(client, other, stage=stage, close_date="2027-05-05")["close_date"] == TODAY.isoformat()
+    )
 
 
 def test_won_makes_the_contact_a_customer(client, make):
@@ -106,14 +118,19 @@ def test_every_change_writes_one_entry(client, make):
     deal = move(client, deal, "negotiation")
     deal = move(client, deal, "negotiation", 0)  # same column: no entry
     deal = put(client, deal, stage="won")
-    assert stage_entries(deal) == ["Moved from Negotiation to Won", "Moved from Proposal to Negotiation"]
+    assert stage_entries(deal) == [
+        "Moved from Negotiation to Won",
+        "Moved from Proposal to Negotiation",
+    ]
 
 
 def test_edit_and_move_give_identical_results(client, make):
     org = make.org()
     contact_a = make.contact("A", organization_id=org["id"])
     contact_b = make.contact("B", organization_id=org["id"])
-    by_edit = put(client, make.deal(org, "X", stage="proposal", contact_id=contact_a["id"]), stage="won")
+    by_edit = put(
+        client, make.deal(org, "X", stage="proposal", contact_id=contact_a["id"]), stage="won"
+    )
     by_move = move(client, make.deal(org, "Y", stage="proposal", contact_id=contact_b["id"]), "won")
     for field in ("stage", "probability", "close_date"):
         assert by_edit[field] == by_move[field]

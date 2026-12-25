@@ -9,9 +9,13 @@ import { groupFollowUps } from '../../lib/followups';
 
 export function ForLink({ activity }: { activity: Activity }) {
   return activity.deal_id ? (
-    <Link className="fu-for" to={`/deals/${activity.deal_id}`}>{activity.deal_name}</Link>
+    <Link className="fu-for" to={`/deals/${activity.deal_id}`}>
+      {activity.deal_name}
+    </Link>
   ) : (
-    <Link className="fu-for" to={`/contacts/${activity.contact_id}`}>{activity.contact_name}</Link>
+    <Link className="fu-for" to={`/contacts/${activity.contact_id}`}>
+      {activity.contact_name}
+    </Link>
   );
 }
 
@@ -23,7 +27,10 @@ export function FollowUps({ followUps, today }: { followUps: Activity[]; today: 
   const setDone = useSetDone();
   const toast = useToast();
   const [hidden, setHidden] = useState<number[]>([]);
-  const groups = groupFollowUps(followUps.filter((a) => !hidden.includes(a.id)), today);
+  const groups = groupFollowUps(
+    followUps.filter((a) => !hidden.includes(a.id)),
+    today,
+  );
 
   // `mutateAsync` settles for its own call. The callbacks passed to `mutate()` run
   // only for the latest call on the hook, so ticking a second follow-up quickly
@@ -60,10 +67,17 @@ export function FollowUps({ followUps, today }: { followUps: Activity[]; today: 
         <EmptyState accent="All clear.">No follow-ups due in the next 7 days.</EmptyState>
       ) : (
         groups.map((group) => (
-          <div className="fu-group" key={group.key} aria-labelledby={`fu-${group.key}`} role="group">
+          <div
+            className="fu-group"
+            key={group.key}
+            aria-labelledby={`fu-${group.key}`}
+            role="group"
+          >
             <div className="fu-head">
               <span id={`fu-${group.key}`}>{group.label}</span>
-              <span className={`fu-count${group.key === 'overdue' ? ' is-overdue' : ''}`}>{group.items.length}</span>
+              <span className={`fu-count${group.key === 'overdue' ? ' is-overdue' : ''}`}>
+                {group.items.length}
+              </span>
             </div>
             <ul className="fu-list">
               {group.items.map((activity) => (

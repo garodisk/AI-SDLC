@@ -2,7 +2,14 @@ import { isLate, isOpen, probabilityIsLocked, STAGE_ORDER, USUAL_PROBABILITY } f
 
 describe('stages', () => {
   it('has the usual probabilities from the intent', () => {
-    expect(USUAL_PROBABILITY).toEqual({ new: 10, qualified: 25, proposal: 50, negotiation: 75, won: 100, lost: 0 });
+    expect(USUAL_PROBABILITY).toEqual({
+      new: 10,
+      qualified: 25,
+      proposal: 50,
+      negotiation: 75,
+      won: 100,
+      lost: 0,
+    });
   });
 
   it('lists the six stages in order, with four open', () => {

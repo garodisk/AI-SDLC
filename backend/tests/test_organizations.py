@@ -1,5 +1,7 @@
 def test_create_read_update_delete(client, make):
-    org = make.org("Northwind Labs", website="northwindlabs.com", industry="Software", notes="Data team of 40")
+    org = make.org(
+        "Northwind Labs", website="northwindlabs.com", industry="Software", notes="Data team of 40"
+    )
     assert org["website"] == "https://northwindlabs.com"
     assert org["contacts"] == [] and org["deals"] == []
 
@@ -7,7 +9,8 @@ def test_create_read_update_delete(client, make):
     assert fetched["name"] == "Northwind Labs" and fetched["industry"] == "Software"
 
     updated = client.put(
-        f"/api/organizations/{org['id']}", json={"name": "Northwind Labs Inc", "website": "http://nw.io"}
+        f"/api/organizations/{org['id']}",
+        json={"name": "Northwind Labs Inc", "website": "http://nw.io"},
     ).json()
     assert updated["name"] == "Northwind Labs Inc"
     assert updated["website"] == "http://nw.io"
@@ -25,8 +28,14 @@ def test_name_is_required_and_limited(client):
 
 
 def test_industry_comes_from_the_list(client):
-    assert client.post("/api/organizations", json={"name": "A", "industry": "Farming"}).status_code == 422
-    assert client.post("/api/organizations", json={"name": "A", "industry": ""}).json()["industry"] is None
+    assert (
+        client.post("/api/organizations", json={"name": "A", "industry": "Farming"}).status_code
+        == 422
+    )
+    assert (
+        client.post("/api/organizations", json={"name": "A", "industry": ""}).json()["industry"]
+        is None
+    )
 
 
 def test_list_has_counts_and_open_value(client, make):

@@ -14,13 +14,23 @@ const LOGGED: LoggedType[] = ['note', 'call', 'email'];
 
 const schema = z.object({
   type: z.enum(['note', 'call', 'email']),
-  description: z.string().trim().min(1, 'Describe what happened.').max(2000, 'Keep it under 2,000 characters.'),
+  description: z
+    .string()
+    .trim()
+    .min(1, 'Describe what happened.')
+    .max(2000, 'Keep it under 2,000 characters.'),
   occurred_at: z.string().min(1, 'Enter when it happened.'),
   follow_up_date: z.string(),
 });
 type Values = z.infer<typeof schema>;
 
-function TypeChoice({ value, onChange }: { value: LoggedType; onChange: (type: LoggedType) => void }) {
+function TypeChoice({
+  value,
+  onChange,
+}: {
+  value: LoggedType;
+  onChange: (type: LoggedType) => void;
+}) {
   return (
     <div className="segmented" role="radiogroup" aria-label="Type">
       {LOGGED.map((type) => {
@@ -45,8 +55,20 @@ function TypeChoice({ value, onChange }: { value: LoggedType; onChange: (type: L
 export function LogActivityForm({ contactId, dealId }: { contactId?: number; dealId?: number }) {
   const toast = useToast();
   const log = useLogActivity();
-  const empty = (): Values => ({ type: 'note', description: '', occurred_at: isoDateTimeLocal(new Date()), follow_up_date: '' });
-  const { register, handleSubmit, control, reset, setValue, formState: { errors, dirtyFields } } = useForm<Values>({
+  const empty = (): Values => ({
+    type: 'note',
+    description: '',
+    occurred_at: isoDateTimeLocal(new Date()),
+    follow_up_date: '',
+  });
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    setValue,
+    formState: { errors, dirtyFields },
+  } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: empty(),
   });
@@ -79,7 +101,11 @@ export function LogActivityForm({ contactId, dealId }: { contactId?: number; dea
 
   return (
     <form className="log-form" onSubmit={submit} noValidate aria-label="Log activity">
-      <Controller control={control} name="type" render={({ field }) => <TypeChoice value={field.value} onChange={field.onChange} />} />
+      <Controller
+        control={control}
+        name="type"
+        render={({ field }) => <TypeChoice value={field.value} onChange={field.onChange} />}
+      />
       <Field label="Description" required error={errors.description?.message}>
         <textarea {...register('description')} placeholder="What happened, or what's planned" />
       </Field>
@@ -90,7 +116,9 @@ export function LogActivityForm({ contactId, dealId }: { contactId?: number; dea
         <Field label="Follow-up date">
           <input className="input" type="date" {...register('follow_up_date')} />
         </Field>
-        <button type="submit" className="btn btn-primary" disabled={log.isPending}>Log</button>
+        <button type="submit" className="btn btn-primary" disabled={log.isPending}>
+          Log
+        </button>
       </div>
     </form>
   );
@@ -100,10 +128,21 @@ export function LogActivityForm({ contactId, dealId }: { contactId?: number; dea
  * Editing a logged activity, from the timeline's "⋯" menu. Mount it only while
  * it's open, so each opening starts from the saved activity with no old error.
  */
-export function EditActivityDialog({ activity, onClose }: { activity: Activity; onClose: () => void }) {
+export function EditActivityDialog({
+  activity,
+  onClose,
+}: {
+  activity: Activity;
+  onClose: () => void;
+}) {
   const toast = useToast();
   const edit = useEditActivity();
-  const { register, handleSubmit, control, formState: { errors } } = useForm<Values>({
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
       type: activity.type === 'stage_change' ? 'note' : activity.type,
@@ -137,7 +176,11 @@ export function EditActivityDialog({ activity, onClose }: { activity: Activity; 
     >
       <div className="field full">
         <span className="label">Type</span>
-        <Controller control={control} name="type" render={({ field }) => <TypeChoice value={field.value} onChange={field.onChange} />} />
+        <Controller
+          control={control}
+          name="type"
+          render={({ field }) => <TypeChoice value={field.value} onChange={field.onChange} />}
+        />
       </div>
       <Field label="Description" required full error={errors.description?.message}>
         <textarea {...register('description')} />

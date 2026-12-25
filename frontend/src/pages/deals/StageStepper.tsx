@@ -43,9 +43,19 @@ export function StageStepper({ deal }: { deal: DealDetail }) {
               aria-current={isCurrent ? 'step' : undefined}
               disabled={save.isPending}
               onClick={() => moveTo(stage)}
-              style={isCurrent ? { background: look.tint, boxShadow: `inset 0 0 0 2px ${look.fill}` } : undefined}
+              style={
+                isCurrent
+                  ? { background: look.tint, boxShadow: `inset 0 0 0 2px ${look.fill}` }
+                  : undefined
+              }
             >
-              <span className="dot" style={{ background: isCurrent || passed ? look.fill : 'transparent', borderColor: look.fill }}>
+              <span
+                className="dot"
+                style={{
+                  background: isCurrent || passed ? look.fill : 'transparent',
+                  borderColor: look.fill,
+                }}
+              >
                 {passed && <Check size={10} strokeWidth={3} aria-hidden="true" />}
               </span>
               {look.label}

@@ -20,10 +20,16 @@ def data(client, make, engine):
         "F": make.deal(org, "F", stage="lost", value=3000, close_date="2025-11-01"),
         "N": make.deal(org, "N", stage="new", value=20000, close_date="2027-02-01"),
         "Q": make.deal(org, "Q", stage="qualified", value=8000, close_date="2026-12-01"),
-        "P": make.deal(org, "P", stage="proposal", value=12000, probability=60, close_date="2027-01-10"),
+        "P": make.deal(
+            org, "P", stage="proposal", value=12000, probability=60, close_date="2027-01-10"
+        ),
     }
     with engine.begin() as conn:
-        conn.execute(update(deals).where(deals.c.id == made["D"]["id"]).values(created_at=datetime(2025, 10, 1, 9)))
+        conn.execute(
+            update(deals)
+            .where(deals.c.id == made["D"]["id"])
+            .values(created_at=datetime(2025, 10, 1, 9))
+        )
     return made
 
 
@@ -83,8 +89,11 @@ def test_win_rate_with_nothing_closed(client, make):
 def test_follow_ups_at_their_edges(client, make):
     contact = make.contact()
     for description, day in [
-        ("Long overdue", "2026-11-01"), ("Yesterday", "2026-12-22"), ("Today", "2026-12-23"),
-        ("Day 7", "2026-12-30"), ("Day 8", "2026-12-31"),
+        ("Long overdue", "2026-11-01"),
+        ("Yesterday", "2026-12-22"),
+        ("Today", "2026-12-23"),
+        ("Day 7", "2026-12-30"),
+        ("Day 8", "2026-12-31"),
     ]:
         make.activity(description, contact_id=contact["id"], follow_up_date=day)
     done = make.activity("Done already", contact_id=contact["id"], follow_up_date="2026-12-22")
@@ -93,14 +102,19 @@ def test_follow_ups_at_their_edges(client, make):
 
     follow_ups = client.get("/api/dashboard").json()["follow_ups"]
     assert [(f["description"], f["is_overdue"]) for f in follow_ups] == [
-        ("Long overdue", True), ("Yesterday", True), ("Today", False), ("Day 7", False),
+        ("Long overdue", True),
+        ("Yesterday", True),
+        ("Today", False),
+        ("Day 7", False),
     ]
 
 
 def test_recent_activity_is_the_ten_newest(client, make):
     contact = make.contact()
     for day in range(1, 13):
-        make.activity(f"Day {day}", contact_id=contact["id"], occurred_at=f"2026-12-{day:02d}T09:00:00")
+        make.activity(
+            f"Day {day}", contact_id=contact["id"], occurred_at=f"2026-12-{day:02d}T09:00:00"
+        )
     make.activity("Planned call", contact_id=contact["id"], occurred_at="2026-12-28T09:00:00")
     deal = make.deal(make.org())
     client.post(f"/api/deals/{deal['id']}/move", json={"stage": "qualified", "index": 0})

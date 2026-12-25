@@ -2,11 +2,10 @@
 
 from sqlalchemy import Connection, Row, delete, func, select, update
 
-from . import clock, contacts, deals, errors, stages
-from .db import activities
+from . import clock, contacts, db, deals, errors, stages
+from .db import activities, organizations
 from .db import contacts as contacts_table
 from .db import deals as deals_table
-from .db import organizations
 from .schemas import OrganizationIn
 
 
@@ -25,7 +24,9 @@ def rows(conn: Connection) -> list[dict]:
     )
     open_deal_count = select(func.count()).where(_open_deals_of_row()).scalar_subquery()
     open_value = (
-        select(func.coalesce(func.sum(deals_table.c.value), 0)).where(_open_deals_of_row()).scalar_subquery()
+        select(func.coalesce(func.sum(deals_table.c.value), 0))
+        .where(_open_deals_of_row())
+        .scalar_subquery()
     )
     query = select(
         organizations,
@@ -52,13 +53,20 @@ def detail(conn: Connection, organization_id: int) -> dict:
 
 
 def _values(data: OrganizationIn) -> dict:
-    return {"name": data.name, "website": data.website, "industry": data.industry, "notes": data.notes}
+    return {
+        "name": data.name,
+        "website": data.website,
+        "industry": data.industry,
+        "notes": data.notes,
+    }
 
 
 def create(conn: Connection, data: OrganizationIn) -> int:
     now = clock.now()
-    result = conn.execute(organizations.insert().values(**_values(data), created_at=now, updated_at=now))
-    return result.inserted_primary_key[0]
+    result = conn.execute(
+        organizations.insert().values(**_values(data), created_at=now, updated_at=now)
+    )
+    return db.inserted_id(result)
 
 
 def edit(conn: Connection, organization_id: int, data: OrganizationIn) -> None:

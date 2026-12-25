@@ -13,7 +13,12 @@ export type ControlProps = {
  * shows the error under it with an icon, linked by aria-describedby.
  */
 export function Field({
-  label, required, error, help, full, children,
+  label,
+  required,
+  error,
+  help,
+  full,
+  children,
 }: {
   label: string;
   required?: boolean;
@@ -26,24 +31,36 @@ export function Field({
   const id = useId();
   const errorId = `${id}-error`;
   const helpId = `${id}-help`;
-  const describedBy = [error ? errorId : null, help ? helpId : null].filter(Boolean).join(' ') || undefined;
+  const describedBy =
+    [error ? errorId : null, help ? helpId : null].filter(Boolean).join(' ') || undefined;
   const controlProps: ControlProps = {
     id,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': describedBy,
     'aria-required': required || undefined,
   };
-  const control = typeof children === 'function'
-    ? children(controlProps)
-    : isValidElement(children) ? cloneElement(children, controlProps) : children;
+  const control =
+    typeof children === 'function'
+      ? children(controlProps)
+      : isValidElement(children)
+        ? cloneElement(children, controlProps)
+        : children;
   return (
     <div className={`field${full ? ' full' : ''}`} data-invalid={error ? 'true' : undefined}>
       <label htmlFor={id}>
         {label}
-        {required && <span className="required" aria-hidden="true">*</span>}
+        {required && (
+          <span className="required" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
       {control}
-      {help && <span className="help" id={helpId}>{help}</span>}
+      {help && (
+        <span className="help" id={helpId}>
+          {help}
+        </span>
+      )}
       {error && (
         <span className="field-error" id={errorId}>
           <CircleExclamationPoint size={14} aria-hidden="true" /> {error}

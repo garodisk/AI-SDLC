@@ -41,11 +41,16 @@ export function useMoveDeal() {
       inFlight.current += 1;
       await client.cancelQueries({ queryKey: KEYS.pipeline });
       const before = client.getQueryData<Board>(KEYS.pipeline);
-      if (before) client.setQueryData(KEYS.pipeline, applyMove(before, dealId, stage, index, isoDate(new Date())));
+      if (before)
+        client.setQueryData(
+          KEYS.pipeline,
+          applyMove(before, dealId, stage, index, isoDate(new Date())),
+        );
       return { before };
     },
     onError: (_error, _move, context) => {
-      if (inFlight.current === 1 && context?.before) client.setQueryData(KEYS.pipeline, context.before);
+      if (inFlight.current === 1 && context?.before)
+        client.setQueryData(KEYS.pipeline, context.before);
     },
     onSuccess: (board) => {
       if (inFlight.current === 1) client.setQueryData(KEYS.pipeline, board);

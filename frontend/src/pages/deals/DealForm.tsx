@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addDays } from 'date-fns';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 import { z } from 'zod';
-import { useContacts } from '../../api/contacts';
+import { useContacts, type Contact } from '../../api/contacts';
 import { useSaveDeal, type Deal, type DealDetail, type DealIn, type Stage } from '../../api/deals';
 import { useOrganizations } from '../../api/organizations';
 import { Combobox } from '../../components/fields/Combobox';
@@ -12,13 +12,20 @@ import { FormDialog } from '../../components/FormDialog';
 import { useToast } from '../../components/Toaster';
 import { isoDate } from '../../lib/format';
 import { STAGES, STAGE_ORDER, USUAL_PROBABILITY, probabilityIsLocked } from '../../lib/stages';
+import { contactsOfOrganization, contactStaysWithOrganization } from './dealContacts';
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Enter a name.').max(120, 'Keep the name under 120 characters.'),
-  organization_id: z.number().nullable().refine((id): id is number => id !== null, 'Choose an organization.'),
+  organization_id: z
+    .number()
+    .nullable()
+    .refine((id): id is number => id !== null, 'Choose an organization.'),
   contact_id: z.number().nullable(),
   stage: z.enum(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost']),
-  value: z.number({ error: 'Enter the value in whole dollars.' }).int('Use whole dollars.').min(0, "The value can't be negative."),
+  value: z
+    .number({ error: 'Enter the value in whole dollars.' })
+    .int('Use whole dollars.')
+    .min(0, "The value can't be negative."),
   probability: z
     .number({ error: 'Enter a percentage from 0 to 100.' })
     .int('Use a whole percentage.')
@@ -29,6 +36,133 @@ const schema = z.object({
 type Values = z.input<typeof schema>;
 type Saved = z.output<typeof schema>;
 
+type DealControl = Control<Values, unknown, Saved>;
+
+function valuesOfDeal(deal: Deal | DealDetail): Values {
+  return {
+    name: deal.name,
+    organization_id: deal.organization_id,
+    contact_id: deal.contact_id,
+    stage: deal.stage,
+    value: deal.value,
+    probability: deal.probability,
+    close_date: deal.close_date,
+  };
+}
+
+function valuesForNewDeal(organizationId?: number, stage: Stage = 'new'): Values {
+  return {
+    name: '',
+    organization_id: organizationId ?? null,
+    contact_id: null,
+    stage,
+    value: undefined as unknown as number,
+    probability: USUAL_PROBABILITY[stage],
+    close_date: isoDate(addDays(new Date(), 30)),
+  };
+}
+
+function startingValues(deal?: Deal | DealDetail, organizationId?: number, stage?: Stage): Values {
+  return deal ? valuesOfDeal(deal) : valuesForNewDeal(organizationId, stage);
+}
+
+function toDealIn(values: Saved, includeProbability: boolean): DealIn {
+  const data: DealIn = {
+    name: values.name,
+    organization_id: values.organization_id,
+    contact_id: values.contact_id,
+    stage: values.stage,
+    value: values.value,
+    close_date: values.close_date,
+  };
+  if (includeProbability) data.probability = values.probability;
+  return data;
+}
+
+function mainContactHelp(organizationChosen: number | null, contactCount: number) {
+  if (organizationChosen === null) return 'Choose the organization first.';
+  if (contactCount === 0) return 'This organization has no contacts yet.';
+  return undefined;
+}
+
+function lockedProbabilityHelp(stage: Stage) {
+  if (!probabilityIsLocked(stage)) return undefined;
+  return `Always ${USUAL_PROBABILITY[stage]}% for ${STAGES[stage].label}.`;
+}
+
+function OrganizationField({
+  control,
+  error,
+  onChosen,
+}: {
+  control: DealControl;
+  error?: string;
+  onChosen: (organizationId: number | null) => void;
+}) {
+  const organizations = useOrganizations();
+  return (
+    <Field label="Organization" required error={error}>
+      {(fieldProps) => (
+        <Controller
+          control={control}
+          name="organization_id"
+          render={({ field }) => (
+            <Combobox
+              {...fieldProps}
+              value={field.value}
+              onChange={(id) => {
+                field.onChange(id);
+                onChosen(id);
+              }}
+              placeholder="Choose an organization"
+              options={(organizations.data ?? []).map((org) => ({
+                value: org.id,
+                label: org.name,
+              }))}
+            />
+          )}
+        />
+      )}
+    </Field>
+  );
+}
+
+function MainContactField({
+  control,
+  contacts,
+  organizationChosen,
+}: {
+  control: DealControl;
+  contacts: Contact[];
+  organizationChosen: number | null;
+}) {
+  return (
+    <Field label="Main contact" help={mainContactHelp(organizationChosen, contacts.length)}>
+      {(fieldProps) => (
+        <Controller
+          control={control}
+          name="contact_id"
+          render={({ field }) => (
+            <Combobox
+              {...fieldProps}
+              value={field.value}
+              onChange={field.onChange}
+              placeholder="No main contact"
+              noneLabel="No main contact"
+              disabled={organizationChosen === null}
+              options={contacts.map((contact) => ({
+                value: contact.id,
+                label: contact.name,
+                hint: contact.job_title ?? undefined,
+              }))}
+            />
+          )}
+        />
+      )}
+    </Field>
+  );
+}
+
 /**
  * New or edit deal, in a dialog. Mount it only while it's open.
  *
@@ -37,7 +171,11 @@ type Saved = z.output<typeof schema>;
  * a hand-set probability only when there is one. Won and Lost are locked.
  */
 export function DealForm({
-  deal, organizationId, stage, onClose, onSaved,
+  deal,
+  organizationId,
+  stage,
+  onClose,
+  onSaved,
 }: {
   deal?: Deal | DealDetail;
   organizationId?: number;
@@ -47,44 +185,40 @@ export function DealForm({
 }) {
   const toast = useToast();
   const save = useSaveDeal();
-  const organizations = useOrganizations();
   const contacts = useContacts();
   const [probabilityTyped, setProbabilityTyped] = useState(false);
-  const startStage = deal?.stage ?? stage ?? 'new';
-  const { register, handleSubmit, control, watch, setValue, formState: { errors } } = useForm<Values, unknown, Saved>({
+  const {
+    register,
+    handleSubmit,
+    control,
+    getValues,
+    setValue,
+    formState: { errors },
+  } = useForm<Values, unknown, Saved>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: deal?.name ?? '',
-      organization_id: deal?.organization_id ?? organizationId ?? null,
-      contact_id: deal?.contact_id ?? null,
-      stage: startStage,
-      value: deal?.value ?? (undefined as unknown as number),
-      probability: deal?.probability ?? USUAL_PROBABILITY[startStage],
-      close_date: deal?.close_date ?? isoDate(addDays(new Date(), 30)),
-    },
+    defaultValues: startingValues(deal, organizationId, stage),
   });
-  const organizationChosen = watch('organization_id');
-  const stageChosen = watch('stage');
+  const organizationChosen = useWatch({ control, name: 'organization_id' });
+  const stageChosen = useWatch({ control, name: 'stage' });
   const locked = probabilityIsLocked(stageChosen);
-  // A deal keeps its main contact if they've since moved to another organization
-  // (concern 8), so while the deal's own organization is chosen, they stay listed.
-  const kept = (contactId: number) => deal !== undefined && contactId === deal.contact_id && organizationChosen === deal.organization_id;
-  const theirContacts = (contacts.data ?? []).filter(
-    (contact) => contact.organization_id === organizationChosen || kept(contact.id),
-  );
+  const theirContacts = contactsOfOrganization(contacts.data ?? [], organizationChosen, deal);
+
+  const clearContactWhoDoesNotFit = (chosenOrganizationId: number | null) => {
+    const stays = contactStaysWithOrganization(
+      contacts.data ?? [],
+      chosenOrganizationId,
+      getValues('contact_id'),
+      deal,
+    );
+    if (!stays) setValue('contact_id', null);
+  };
 
   const submit = handleSubmit(async (values) => {
-    const data: DealIn = {
-      name: values.name,
-      organization_id: values.organization_id,
-      contact_id: values.contact_id,
-      stage: values.stage,
-      value: values.value,
-      close_date: values.close_date,
-    };
-    if (probabilityTyped && !locked) data.probability = values.probability;
     try {
-      const saved = await save.mutateAsync({ id: deal?.id, data });
+      const saved = await save.mutateAsync({
+        id: deal?.id,
+        data: toDealIn(values, probabilityTyped && !locked),
+      });
       toast({ title: 'Deal saved' });
       onSaved?.(saved);
       onClose();
@@ -103,54 +237,18 @@ export function DealForm({
       error={save.error?.message}
     >
       <Field label="Name" required full error={errors.name?.message}>
-        <input className="input" autoFocus {...register('name')} />
+        <input className="input" {...register('name')} />
       </Field>
-      <Field label="Organization" required error={errors.organization_id?.message}>
-        {(fieldProps) => (
-        <Controller
-          control={control}
-          name="organization_id"
-          render={({ field }) => (
-            <Combobox
-              {...fieldProps}
-              value={field.value}
-              onChange={(id) => {
-                field.onChange(id);
-                const contactId = watch('contact_id');
-                const stillThere = (contacts.data ?? []).some(
-                  (c) => c.id === contactId && (c.organization_id === id || (deal?.contact_id === contactId && deal.organization_id === id)),
-                );
-                if (!stillThere) setValue('contact_id', null);
-              }}
-              placeholder="Choose an organization"
-              options={(organizations.data ?? []).map((org) => ({ value: org.id, label: org.name }))}
-            />
-          )}
-        />
-        )}
-      </Field>
-      <Field
-        label="Main contact"
-        help={organizationChosen === null ? 'Choose the organization first.' : theirContacts.length === 0 ? 'This organization has no contacts yet.' : undefined}
-      >
-        {(fieldProps) => (
-        <Controller
-          control={control}
-          name="contact_id"
-          render={({ field }) => (
-            <Combobox
-              {...fieldProps}
-              value={field.value}
-              onChange={field.onChange}
-              placeholder="No main contact"
-              noneLabel="No main contact"
-              disabled={organizationChosen === null}
-              options={theirContacts.map((contact) => ({ value: contact.id, label: contact.name, hint: contact.job_title ?? undefined }))}
-            />
-          )}
-        />
-        )}
-      </Field>
+      <OrganizationField
+        control={control}
+        error={errors.organization_id?.message}
+        onChosen={clearContactWhoDoesNotFit}
+      />
+      <MainContactField
+        control={control}
+        contacts={theirContacts}
+        organizationChosen={organizationChosen}
+      />
       <Field label="Stage" required>
         <select
           {...register('stage', {
@@ -160,17 +258,28 @@ export function DealForm({
             },
           })}
         >
-          {STAGE_ORDER.map((key) => <option key={key} value={key}>{STAGES[key].label}</option>)}
+          {STAGE_ORDER.map((key) => (
+            <option key={key} value={key}>
+              {STAGES[key].label}
+            </option>
+          ))}
         </select>
       </Field>
       <Field label="Value (USD)" required error={errors.value?.message}>
-        <input className="input mono" type="number" min={0} step={1} inputMode="numeric" {...register('value', { valueAsNumber: true })} />
+        <input
+          className="input mono"
+          type="number"
+          min={0}
+          step={1}
+          inputMode="numeric"
+          {...register('value', { valueAsNumber: true })}
+        />
       </Field>
       <Field
         label="Probability of close (%)"
         required
         error={errors.probability?.message}
-        help={locked ? `Always ${USUAL_PROBABILITY[stageChosen]}% for ${STAGES[stageChosen].label}.` : undefined}
+        help={lockedProbabilityHelp(stageChosen)}
       >
         <input
           className="input mono"
@@ -179,7 +288,10 @@ export function DealForm({
           max={100}
           step={1}
           disabled={locked}
-          {...register('probability', { valueAsNumber: true, onChange: () => setProbabilityTyped(true) })}
+          {...register('probability', {
+            valueAsNumber: true,
+            onChange: () => setProbabilityTyped(true),
+          })}
         />
       </Field>
       <Field label="Close date" required error={errors.close_date?.message}>

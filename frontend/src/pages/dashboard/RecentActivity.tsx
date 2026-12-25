@@ -9,7 +9,15 @@ import { ForLink } from './FollowUps';
 /** The 10 newest activities and stage changes. */
 export function RecentActivity({ activities }: { activities: Activity[] }) {
   return (
-    <Panel title="Recent activity" className="span-6" actions={<Link to="/deals" className="hint">All deals</Link>}>
+    <Panel
+      title="Recent activity"
+      className="span-6"
+      actions={
+        <Link to="/deals" className="hint">
+          All deals
+        </Link>
+      }
+    >
       {activities.length === 0 ? (
         <EmptyState>Nothing logged yet.</EmptyState>
       ) : (

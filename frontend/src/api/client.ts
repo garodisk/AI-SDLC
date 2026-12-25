@@ -13,7 +13,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: unknown } = {},
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {
@@ -22,12 +25,16 @@ export async function api<T>(path: string, options: { method?: string; body?: un
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
-    throw new ApiError("Can't reach Accountable's server. Check that it's running, then try again.", 0);
+    throw new ApiError(
+      "Can't reach Accountable's server. Check that it's running, then try again.",
+      0,
+    );
   }
   if (response.status === 204) return undefined as T;
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
-    const detail = typeof payload?.detail === 'string' ? payload.detail : 'Something went wrong. Try again.';
+    const detail =
+      typeof payload?.detail === 'string' ? payload.detail : 'Something went wrong. Try again.';
     throw new ApiError(detail, response.status);
   }
   return payload as T;

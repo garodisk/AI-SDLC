@@ -6,7 +6,7 @@ A stage change, from an edit or a pipeline move, goes through
 
 from sqlalchemy import Connection, Row, case, delete, func, select, update
 
-from . import activities, clock, errors, pipeline, stages
+from . import activities, clock, db, errors, pipeline, stages
 from .db import activities as activities_table
 from .db import contacts, deals, organizations
 from .schemas import DealIn
@@ -69,22 +69,30 @@ def detail(conn: Connection, deal_id: int) -> dict:
     return {**get(conn, deal_id), "timeline": activities.deal_timeline(conn, deal_id)}
 
 
-def _check_links(conn: Connection, organization_id: int, contact_id: int | None, old: Row | None = None) -> None:
+def _check_links(
+    conn: Connection, organization_id: int, contact_id: int | None, old: Row | None = None
+) -> None:
     """The organization must exist, and a newly chosen main contact must work there.
 
     A deal keeps its main contact if they later move to another organization
     (concern 8), so an edit that leaves the organization and contact as they
     were doesn't check where the contact works now.
     """
-    org = conn.execute(select(organizations.c.id).where(organizations.c.id == organization_id)).first()
+    org = conn.execute(
+        select(organizations.c.id).where(organizations.c.id == organization_id)
+    ).first()
     if org is None:
         raise errors.Invalid("Choose an organization that exists.")
     if contact_id is None:
         return
-    contact = conn.execute(select(contacts.c.organization_id).where(contacts.c.id == contact_id)).first()
+    contact = conn.execute(
+        select(contacts.c.organization_id).where(contacts.c.id == contact_id)
+    ).first()
     if contact is None:
         raise errors.Invalid("Choose a main contact that exists.")
-    kept = old is not None and old.contact_id == contact_id and old.organization_id == organization_id
+    kept = (
+        old is not None and old.contact_id == contact_id and old.organization_id == organization_id
+    )
     if contact.organization_id != organization_id and not kept:
         raise errors.Invalid("The main contact must work at the deal's organization.")
 
@@ -116,7 +124,7 @@ def create(conn: Connection, data: DealIn) -> int:
             .where(contacts.c.id == data.contact_id)
             .values(status="customer", updated_at=now)
         )
-    return result.inserted_primary_key[0]
+    return db.inserted_id(result)
 
 
 def edit(conn: Connection, deal_id: int, data: DealIn) -> None:

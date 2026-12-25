@@ -1,5 +1,11 @@
 // Money, percentages and dates, the way the spec writes them.
-import { differenceInCalendarDays, differenceInMinutes, format as formatDate, isSameYear, parseISO } from 'date-fns';
+import {
+  differenceInCalendarDays,
+  differenceInMinutes,
+  format as formatDate,
+  isSameYear,
+  parseISO,
+} from 'date-fns';
 
 const wholeDollars = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 

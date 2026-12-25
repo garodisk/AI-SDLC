@@ -15,7 +15,10 @@ import { StageBreakdown } from './StageBreakdown';
 import { WonLostChart } from './WonLostChart';
 import { KpiTile } from './KpiTile';
 
-function comparedWithLastMonth(thisMonth: number, lastMonth: number): { text: string; trend?: 'up' | 'down' } {
+function comparedWithLastMonth(
+  thisMonth: number,
+  lastMonth: number,
+): { text: string; trend?: 'up' | 'down' } {
   const difference = thisMonth - lastMonth;
   if (difference > 0) return { text: `${money(difference)} more than last month`, trend: 'up' };
   if (difference < 0) return { text: `${money(-difference)} less than last month`, trend: 'down' };
@@ -30,11 +33,27 @@ export function DashboardPage() {
     <PageHeader
       title="Dashboard"
       sub={`How sales are going, ${format(new Date(), 'EEEE d MMMM yyyy')}`}
-      actions={<button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /> New deal</button>}
+      actions={
+        <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
+          <Plus size={16} aria-hidden="true" /> New deal
+        </button>
+      }
     />
   );
-  if (dashboard.isPending) return <>{header}<Loading what="the dashboard" /></>;
-  if (dashboard.error) return <>{header}<LoadError error={dashboard.error} /></>;
+  if (dashboard.isPending)
+    return (
+      <>
+        {header}
+        <Loading what="the dashboard" />
+      </>
+    );
+  if (dashboard.error)
+    return (
+      <>
+        {header}
+        <LoadError error={dashboard.error} />
+      </>
+    );
 
   const { headline, months, by_stage, funnel, follow_ups, recent_activity, today } = dashboard.data;
   const change = comparedWithLastMonth(headline.revenue_this_month, headline.revenue_last_month);
@@ -72,7 +91,11 @@ export function DashboardPage() {
         <KpiTile
           label="Win rate"
           value={headline.win_rate === null ? '—' : percentOfOne(headline.win_rate)}
-          sub={closed ? `${headline.won_count} won of ${closed} closed, last 12 months` : 'No deals closed in the last 12 months'}
+          sub={
+            closed
+              ? `${headline.won_count} won of ${closed} closed, last 12 months`
+              : 'No deals closed in the last 12 months'
+          }
           icon={CircleCheck}
           tint="#FEEAE4"
           ink="#A05A45"

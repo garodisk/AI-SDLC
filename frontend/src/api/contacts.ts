@@ -24,8 +24,18 @@ export function useSaveContact() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id?: number; data: ContactIn }) =>
-      api<ContactDetail>(id ? `/api/contacts/${id}` : '/api/contacts', { method: id ? 'PUT' : 'POST', body: data }),
-    onSuccess: () => refresh(client, [KEYS.contacts, KEYS.organizations, KEYS.deals, KEYS.pipeline, KEYS.dashboard]),
+      api<ContactDetail>(id ? `/api/contacts/${id}` : '/api/contacts', {
+        method: id ? 'PUT' : 'POST',
+        body: data,
+      }),
+    onSuccess: () =>
+      refresh(client, [
+        KEYS.contacts,
+        KEYS.organizations,
+        KEYS.deals,
+        KEYS.pipeline,
+        KEYS.dashboard,
+      ]),
   });
 }
 
@@ -35,7 +45,13 @@ export function useDeleteContact() {
     mutationFn: (id: number) => api<void>(`/api/contacts/${id}`, { method: 'DELETE' }),
     onSuccess: (_result, id) => {
       client.removeQueries({ queryKey: [...KEYS.contacts, id] });
-      return refresh(client, [KEYS.contacts, KEYS.organizations, KEYS.deals, KEYS.pipeline, KEYS.dashboard]);
+      return refresh(client, [
+        KEYS.contacts,
+        KEYS.organizations,
+        KEYS.deals,
+        KEYS.pipeline,
+        KEYS.dashboard,
+      ]);
     },
   });
 }

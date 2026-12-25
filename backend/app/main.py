@@ -17,7 +17,10 @@ from .routers import activities, contacts, dashboard, deals, organizations, pipe
 
 
 def _readable(error: dict) -> str:
-    field = next((str(part) for part in reversed(error["loc"]) if isinstance(part, str) and part != "body"), "")
+    field = next(
+        (str(part) for part in reversed(error["loc"]) if isinstance(part, str) and part != "body"),
+        "",
+    )
     message = error["msg"].removeprefix("Value error, ")
     return f"{field.replace('_', ' ').capitalize()}: {message}" if field else message
 
@@ -52,7 +55,9 @@ def create_app(db_path: Path | None = None) -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     def validation_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
-        return JSONResponse({"detail": " ".join(_readable(e) for e in exc.errors())}, status_code=422)
+        return JSONResponse(
+            {"detail": " ".join(_readable(e) for e in exc.errors())}, status_code=422
+        )
 
     for module in (organizations, contacts, deals, activities, pipeline, dashboard):
         app.include_router(module.router, prefix="/api")

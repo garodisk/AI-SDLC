@@ -35,7 +35,13 @@ export function DoneCheck({ activity, label }: { activity: Activity; label: stri
 }
 
 /** A record's timeline, newest first. A contact's timeline labels deal entries with the deal. */
-export function Timeline({ activities, showDeals = false }: { activities: Activity[]; showDeals?: boolean }) {
+export function Timeline({
+  activities,
+  showDeals = false,
+}: {
+  activities: Activity[];
+  showDeals?: boolean;
+}) {
   const [editing, setEditing] = useState<Activity | null>(null);
   const [deleting, setDeleting] = useState<Activity | null>(null);
   const remove = useDeleteActivity();
@@ -50,7 +56,8 @@ export function Timeline({ activities, showDeals = false }: { activities: Activi
     <>
       <ul className="activity-list" aria-label="Timeline">
         {activities.map((activity) => {
-          const overdue = activity.follow_up_date && !activity.done && activity.follow_up_date < today;
+          const overdue =
+            activity.follow_up_date && !activity.done && activity.follow_up_date < today;
           return (
             <li key={activity.id} className="activity">
               <ActivityIcon type={activity.type} />
@@ -63,7 +70,10 @@ export function Timeline({ activities, showDeals = false }: { activities: Activi
                   <time dateTime={activity.occurred_at}>{relativeTime(activity.occurred_at)}</time>
                   {activity.follow_up_date && (
                     <span className={`follow-up${overdue ? ' overdue' : ''}`}>
-                      <DoneCheck activity={activity} label={`Follow-up on ${shortDate(activity.follow_up_date)} done`} />
+                      <DoneCheck
+                        activity={activity}
+                        label={`Follow-up on ${shortDate(activity.follow_up_date)} done`}
+                      />
                       Follow up {shortDate(activity.follow_up_date)}
                       {overdue && ' · Overdue'}
                       {activity.done && ' · Done'}
@@ -74,7 +84,11 @@ export function Timeline({ activities, showDeals = false }: { activities: Activi
               {activity.type !== 'stage_change' ? (
                 <Menu.Root>
                   <Menu.Trigger asChild>
-                    <button type="button" className="icon-btn" aria-label={`Actions for ${ACTIVITY_TYPES[activity.type].label.toLowerCase()}: ${activity.description}`}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Actions for ${ACTIVITY_TYPES[activity.type].label.toLowerCase()}: ${activity.description}`}
+                    >
                       <Ellipsis size={16} />
                     </button>
                   </Menu.Trigger>
@@ -83,7 +97,10 @@ export function Timeline({ activities, showDeals = false }: { activities: Activi
                       <Menu.Item className="menu-item" onSelect={() => setEditing(activity)}>
                         <Pencil size={14} aria-hidden="true" /> Edit
                       </Menu.Item>
-                      <Menu.Item className="menu-item danger" onSelect={() => setDeleting(activity)}>
+                      <Menu.Item
+                        className="menu-item danger"
+                        onSelect={() => setDeleting(activity)}
+                      >
                         <Trash size={14} aria-hidden="true" /> Delete
                       </Menu.Item>
                     </Menu.Content>
@@ -96,11 +113,17 @@ export function Timeline({ activities, showDeals = false }: { activities: Activi
           );
         })}
       </ul>
-      {editing && <EditActivityDialog key={editing.id} activity={editing} onClose={() => setEditing(null)} />}
+      {editing && (
+        <EditActivityDialog key={editing.id} activity={editing} onClose={() => setEditing(null)} />
+      )}
       <ConfirmDeleteDialog
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
-        message={deleting ? `Delete this ${ACTIVITY_TYPES[deleting.type].label.toLowerCase()} from ${dayAndMonth(deleting.occurred_at)}?` : undefined}
+        message={
+          deleting
+            ? `Delete this ${ACTIVITY_TYPES[deleting.type].label.toLowerCase()} from ${dayAndMonth(deleting.occurred_at)}?`
+            : undefined
+        }
         onConfirm={async () => {
           await remove.mutateAsync(deleting!.id);
           toast({ title: 'Activity deleted' });

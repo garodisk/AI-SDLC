@@ -4,7 +4,13 @@ import type { Deal, Stage } from '../api/deals';
 import type { Board, Column } from '../api/pipeline';
 import { isLate, isOpen, USUAL_PROBABILITY } from './stages';
 
-export function applyMove(board: Board, dealId: number, stage: Stage, index: number, today: string): Board {
+export function applyMove(
+  board: Board,
+  dealId: number,
+  stage: Stage,
+  index: number,
+  today: string,
+): Board {
   const from = board.columns.find((column) => column.deals.some((deal) => deal.id === dealId));
   if (!from) return board;
   const original = from.deals.find((deal) => deal.id === dealId)!;
@@ -41,7 +47,9 @@ function withTotals(column: Column): Column {
     deals,
     count: deals.length,
     value: deals.reduce((sum, deal) => sum + deal.value, 0),
-    expected_revenue: isOpen(column.stage) ? deals.reduce((sum, deal) => sum + deal.expected_revenue, 0) : 0,
+    expected_revenue: isOpen(column.stage)
+      ? deals.reduce((sum, deal) => sum + deal.expected_revenue, 0)
+      : 0,
   };
 }
 
