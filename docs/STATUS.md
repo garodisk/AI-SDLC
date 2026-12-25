@@ -24,7 +24,29 @@ The MVP is built and merged into `main`. Working on the harness on the `harness`
 - **Harness, CI:** `.github/workflows/ci.yml` has one job, `check`, on every push to any branch. It installs gitleaks (version and checksum pinned) and scans the files and the full history first, then sets up Node, uv (`astral-sh/setup-uv` at its full version, the latest uv) and runs `npm run check` in the runner's own Chrome. On a failure it uploads the Playwright report (`playwright-report/`, written when `CI` is set). It uses no secrets. The first run failed on an end-to-end test that was flaky (the toast's hidden screen-reader text made `getByText` match twice), and a unit test that waited for a toast button too early was made safe. Both are fixed, and the run on the fixed commit passed in about 3.5 minutes.
 - **Harness, improvement step:** `docs/IMPROVE.md` is the step to follow at Deploy, after the review fixes and before the merge. It looks back at what went wrong, turns a mistake made twice into a rule or a check, removes what is out of date and improves itself. `AGENTS.md` points to it.
 - **Harness, make-it-fail:** a throwaway branch tested the secret checks. A commented-out `const apiKey = "…"` of 32 made-up characters in `frontend/src/main.tsx` was found by gitleaks (rule `generic-api-key`) in the Stop hook's `check:quick`, and the pre-commit hook refused to commit it, leaving `HEAD` unchanged. The key was never committed or pushed, and the branch is deleted.
+- **Dark mode:** built on the `dark-mode` branch (see [Dark mode](#dark-mode-branch-dark-mode)).
 - **Next:** the Test stage. Walk through it in Chrome as a salesperson would (success criterion 8), and judge whether you'd use it every day (criterion 11).
+
+## Dark mode (branch `dark-mode`)
+
+Built following `docs/changes/dark-mode/plan.md`, phase by phase. `npm run check` passes: 115 backend tests (pytest), 736 frontend tests (Vitest, 99.6% statement coverage) and 41 end-to-end tests (Playwright in Chrome), 8 of them new in `e2e/dark-mode.spec.ts`.
+
+- **What it does:** a toggle at the top right of every page (in the page header, and in the pipeline's band), labelled "Dark mode", with a sun in light and a moon in dark. Light is the default. The choice is saved on the backend (`GET` and `PUT /api/settings`, a `settings` table, migration `0002`), so another browser on the same computer opens in the same mode. The browser also keeps a copy so the first paint is right, and the backend wins once it answers. If a save fails, the page goes back to the mode it had and a message says so.
+- **Colours:** all in `frontend/src/styles/tokens.css`. The `[data-theme='dark']` block overrides only what differs from light. Stage colours, the charts and the KPI tiles take their colours from the tokens, so nothing is set per screen.
+- **Tests that guard the rules:** `tokens.test.ts` reads the token file and checks every dark text pairing for AA (4.5:1), every bar and dot for 3:1 against the panel, and that no hex colour sits outside `tokens.css`.
+- **Screenshots:** the dashboard and the pipeline in both modes, in `docs/changes/dark-mode/` (`dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png`, `pipeline-dark.png`).
+- **Light mode unchanged:** compared with the code before the change, in Chrome at 1440px, on the same data. The only differences are the toggle and the button that moved left to make room for it. On the three table pages, Chrome also blends the translucent active-link highlight in the sidebar one level differently in the blue channel (1 of 255) once the toggle is on the page. It disappears when the toggle is hidden.
+
+Changes from the plan:
+
+- **Where the stored mode loads:** `main.tsx` only starts the page in the cached mode. The backend's mode is applied by `useStoredTheme()`, called at the top of `App`, so it also picks up a change made in another browser when the window regains focus.
+- **Validation:** the theme is checked by the request schema (`light` or `dark`), as stages and statuses are, so a bad value gets a 422 with no code in `settings.py` or the router for it.
+- **Default row:** the migration adds `theme = light`, and `settings.py` reads light when no row exists. `seed.py` is unchanged, and `npm run seed` leaves the saved mode alone.
+- **Dark values the spec didn't have:** pipeline cards (`#0C2A36`), a raised surface for menus and lists (`#0E2E3B`), fields, lines and row hover. Added to the spec's dark table.
+- **Negotiation's fill:** Midnight is nearly invisible on the near-black panel, so as a bar or a dot it's lightened to `#4F7F8F`. The spec says so. The other brand fills are unchanged.
+- **Text on strong fills:** white on the lightened Raspberry or Sea Green fails AA, so the delete button, the Late tag, the overdue badge, error toasts and a ticked box use dark text (`#04232E`) in dark mode.
+- **Sidebar and band:** they take the panel colour in dark, so they stay the darkest surfaces. Tooltips, toasts and chart tooltips stay Midnight, which is lighter than the panels under them.
+- **Extra files:** `tokens.test.ts`, and a line in the e2e fixture that puts the stored mode back to light before each test, since the reset command leaves it alone. `test_seed.py` now compares the four record tables, not every table, since `settings` has no `id` and isn't sample data.
 
 ## Running it
 
@@ -109,6 +131,7 @@ A review of the `mvp` branch against `main`, following `docs/REVIEW.md`, found 3
 
 ## Known issues
 
+- In light mode, the form error banner's text (Raspberry text shade on its tint) is 4.39:1, just under AA's 4.5:1, and the spec says every text pairing passes. It was like this before dark mode, and light was meant to stay as it was, so it's left. `tokens.test.ts` lists it as the one light pairing it skips.
 - Opening a record that doesn't exist shows "That deal doesn't exist." Chrome's console still logs the 404 from the request behind it.
 - The date and time fields use Chrome's own pickers, so they follow your computer's date format and not the app's.
 - Found by the new unit tests and not fixed, because they change behaviour and so need a decision (none is confirmed in Chrome yet):

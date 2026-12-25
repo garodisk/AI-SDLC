@@ -25,7 +25,7 @@ Accountable is a business management system: a sales CRM that will grow into a f
 - **Browser:** Google Chrome on a laptop or desktop screen at least 1280 pixels wide, in light or dark mode. Other browsers and narrower screens aren't tested.
 - **Runs locally:** one documented command starts it, on Mac, Linux and Windows, and it needs no internet connection.
 - **Keeps every change:** a change is still there after a browser refresh, and every time the app starts it shows every change made before.
-- **Reset:** one documented command puts the sample data back, to start again from scratch.
+- **Reset:** one documented command puts the sample data back, to start again from scratch. It leaves the saved light or dark choice alone.
 - **Appearance:** a light and a dark mode, switched by a toggle on every page. Light is the default, and the chosen mode is saved, so it's the same the next time the app starts.
 
 ## Records
@@ -142,7 +142,7 @@ The look of every screen is drawn in `docs/mockups/4-chosen.html`, with screensh
   - Links to the five sections, with Lucide icons, in this order: Dashboard, Pipeline, Deals, Contacts, Organizations.
   - The current section has a Sea Green marker and Sea Green icon. Sidebar text is Sea Mist.
 - A **main area** on the page background, with each page's title (H1) at the top left and its main action at the top right, such as "New deal".
-- A **dark-mode toggle** sits in that top-right header slot on every page: beside the main action where there is one, and on its own on the Dashboard and the record pages. It switches the whole app between light and dark, has an accessible label, and works by keyboard like any other control.
+- A **dark-mode toggle** sits in that top-right header slot on every page: beside the main action where there is one, and on its own on the Dashboard and the record pages. It's an icon button labelled "Dark mode", showing a sun in light and a moon in dark, that switches the whole app between the two. It works by keyboard like any other control. The choice is saved on the backend, so it's the same in every browser on the computer. If the save fails, the app goes back to the mode it had and a message says so. On the Pipeline it sits in the band, after "New deal".
 - The content fills the full width of the window, with 32px padding (24px when the sidebar is a rail). Nothing on any page scrolls sideways at 1280px or wider.
 - **Routes:** `/` (dashboard), `/pipeline`, `/deals`, `/deals/:id`, `/contacts`, `/contacts/:id`, `/organizations`, `/organizations/:id`. The browser's Back button works throughout, and every page has its own URL that survives a refresh.
 - Opening a record that doesn't exist shows a message such as "That deal doesn't exist."
@@ -173,7 +173,7 @@ Every figure is worked out from the live data, so marking a deal won or adding a
 
 ### Pipeline (`/pipeline`)
 
-- **Header:** a Midnight band, rounded like a panel, with "Pipeline" in white, the search box and the "New deal" button. Below them, it has four figures in white JetBrains Mono, with Sea Mist labels and captions:
+- **Header:** a Midnight band, rounded like a panel, with "Pipeline" in white, the search box, the "New deal" button and the dark-mode toggle. Below them, it has four figures in white JetBrains Mono, with Sea Mist labels and captions:
   - **Open value**, with the number of open deals.
   - **Expected revenue**.
   - **Late deals**, how many are past their expected close date.
@@ -336,12 +336,17 @@ Several brand colours fail WCAG AA as text, or with white text on them. So brand
   - Secondary buttons are white with Midnight text and a soft shadow.
   - The destructive button is Raspberry text shade with white text.
 
-**Dark mode** keeps every colour's meaning and swaps the surfaces and text shades, following the brand. The page background is `#04232E`, panels and cards are near-black (`#06171E`, a little darker than the page, since a shadow can't separate surfaces on a dark screen), and the body ink is Sea Mist `#CDD8DB`. The brand fills are unchanged, so each stage keeps its colour; what changes is the text shade, lightened on dark so every pairing still meets WCAG AA. Sea Green `#06D6A0` and Marigold `#FFC145` are bright enough to be their own text on dark; Coral, Cerulean and Raspberry are lightened for text, links, focus rings and any fill carrying light text. Dialogs, menus, popovers, tooltips and toasts are built on the same tokens, so they switch with the mode, and the charts follow it too.
+**Dark mode** keeps every colour's meaning and swaps the surfaces and text shades, following the brand. The page background is `#04232E`, panels and cards are near-black (`#06171E`, a little darker than the page, since a shadow can't separate surfaces on a dark screen), and the body ink is Sea Mist `#CDD8DB`. The brand fills are unchanged, so each stage keeps its colour, with one exception: Midnight, the Negotiation fill, would all but disappear on the near-black panel, so as a bar or a dot it's lightened to `#4F7F8F`. What changes is the text shade, lightened on dark so every pairing still meets WCAG AA. Sea Green `#06D6A0` and Marigold `#FFC145` are bright enough to be their own text on dark; Coral, Cerulean and Raspberry are lightened for text, links and focus rings. A fill that carries text (the delete button, the Late tag, the overdue badge, an error toast and a ticked checkbox) uses the lightened shade with dark text (`#04232E`), since white text would fail AA on it. The sidebar and the pipeline band take the panel colour, so they stay the darkest surfaces as Midnight is on light. Tooltips, toasts and chart tooltips stay Midnight, which is lighter than the panels they float over, and menus and lists that open over the page sit on a raised surface. Dialogs, menus, popovers, tooltips and toasts are built on the same tokens, so they switch with the mode, and the charts follow it too.
 
 | Token | Dark surface / fill | Dark text | Used for |
 |---|---|---|---|
 | Page | `#04232E` | — | Page background |
-| Panel | `#06171E` | — | Panels, cards, tables, dialogs |
+| Panel | `#06171E` | — | Panels, tables, dialogs, the sidebar and the pipeline band |
+| Card | `#0C2A36` | — | Pipeline cards and inset areas, such as the log form (hover `#17394A`) |
+| Raised | `#0E2E3B` | — | Menus and lists that open over the page |
+| Field | `#04232E` | — | Inputs, with a `#35535F` outline |
+| Line | `#1A3844` | — | Table dividers, chart gridlines and axes |
+| Row hover | `#0A2430` | — | Table row hover |
 | Ink | — | Sea Mist `#CDD8DB` | Body text |
 | Sea Green | `#06D6A0` | `#06D6A0` | Primary, Won, Call, active nav, revenue line |
 | Marigold | `#FFC145` | `#FFC145` | Qualified, Note |
@@ -351,8 +356,9 @@ Several brand colours fail WCAG AA as text, or with white text on them. So brand
 | Late card | `#3A1620` | `#F2778F` | Late cards, with their date and Late tag |
 | Muted text | — | `#8FA3AA` | Secondary text, captions, axis labels |
 | Grey | `#B7C5CA` | — | Lost |
+| Midnight (as a fill) | `#4F7F8F` | — | Negotiation and Stage change bars and dots |
 
-These dark text shades are each checked against their surface for AA when the tokens are built, as the light shades were. Light mode's values above are unchanged.
+These dark text shades are each checked against their surface for AA by a unit test that reads the token file, as the light shades were, and every bar and dot is checked for 3:1 against the panel. Light mode's values above are unchanged.
 
 ### Surfaces and shape
 
@@ -481,6 +487,6 @@ These hold for the whole product, and every change keeps them true:
 - **Speed:** with the sample data, every screen loads, and every action completes, in under a second. Every API request takes well under 100ms.
 - **Accessibility:** everything can be done with a keyboard alone, focus is always visible, and text meets WCAG AA contrast (see [Accessibility](#accessibility)).
 - **No errors:** using every screen and action in Chrome logs no errors in the browser's console, apart from the 404 Chrome logs when a record doesn't exist. The end-to-end tests fail on any other console error.
-- **Tests:** pytest covers the backend rules (stage probabilities, the Won and Lost effects, moves, deletes and their effects, timelines, the dashboard figures, the sample data, validation, migrations, the settings read and write, and the API types). Vitest covers frontend logic and components (formatting, stages, follow-up grouping, the optimistic move and moves in flight, the table, the delete dialog, returning focus, the deal form, follow-ups and the theme toggle). The Playwright tests cover each section's add, search, sort, edit and delete, dragging between and within columns with a refresh after, logging and completing follow-ups, the dashboard updating after a win, the reset command, layout at 1280 and 1440 pixels, switching to dark mode and back with the choice kept after a reload, keyboard reach and speed.
+- **Tests:** pytest covers the backend rules (stage probabilities, the Won and Lost effects, moves, deletes and their effects, timelines, the dashboard figures, the sample data, validation, migrations, the settings read and write, and the API types). Vitest covers frontend logic and components (formatting, stages, follow-up grouping, the optimistic move and moves in flight, the table, the delete dialog, returning focus, the deal form, follow-ups, the theme toggle, the colour tokens' contrast, and that no colour sits outside the tokens). The Playwright tests cover each section's add, search, sort, edit and delete, dragging between and within columns with a refresh after, logging and completing follow-ups, the dashboard updating after a win, the reset command, layout at 1280 and 1440 pixels, switching to dark mode and back with the choice kept after a reload, keyboard reach and speed.
 - **Hands-on:** a change that touches the screens is used in a real browser, the way a salesperson would, before it's called done. Passing tests is necessary, but it isn't enough.
 - **Daily use:** the person it's built for would really use it every day to track their own sales.
