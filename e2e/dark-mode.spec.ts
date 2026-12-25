@@ -38,6 +38,27 @@ test('the toggle is at the top right of every page, the pipeline band included',
   }
 });
 
+test('the toggle is there when a page or a record is missing, and it works', async ({
+  page,
+  consoleErrors,
+}) => {
+  await page.goto('/invoices');
+  await expect(page.getByText("That page doesn't exist.")).toBeVisible();
+  await expect(toggle(page)).toBeVisible();
+
+  for (const path of ['/deals/99999', '/contacts/99999', '/organizations/99999']) {
+    await page.goto(path);
+    await expect(page.getByRole('alert')).toContainText("doesn't exist");
+    await expect(toggle(page), `${path} has the toggle`).toBeVisible();
+  }
+  await toggle(page).click();
+  await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+
+  // Chrome logs the 404 behind "doesn't exist", the one console error the spec allows.
+  expect(consoleErrors.every((error) => error.includes('404'))).toBe(true);
+  consoleErrors.length = 0;
+});
+
 test('switches the whole app to dark', async ({ page }) => {
   await page.goto('/');
   await toggle(page).click();

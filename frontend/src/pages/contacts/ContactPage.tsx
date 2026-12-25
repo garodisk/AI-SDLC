@@ -27,11 +27,17 @@ export function ContactPage() {
     </Link>
   );
 
-  if (query.isPending) return <Loading what="the contact" />;
+  if (query.isPending)
+    return (
+      <>
+        <PageHeader />
+        <Loading what="the contact" />
+      </>
+    );
   if (query.error)
     return (
       <>
-        {back}
+        <PageHeader before={back} />
         <LoadError error={query.error} />
       </>
     );

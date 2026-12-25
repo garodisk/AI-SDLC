@@ -29,11 +29,17 @@ export function DealPage() {
     </Link>
   );
 
-  if (query.isPending) return <Loading what="the deal" />;
+  if (query.isPending)
+    return (
+      <>
+        <PageHeader />
+        <Loading what="the deal" />
+      </>
+    );
   if (query.error)
     return (
       <>
-        {back}
+        <PageHeader before={back} />
         <LoadError error={query.error} />
       </>
     );

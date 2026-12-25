@@ -89,6 +89,7 @@ describe('App', () => {
 
     expect(screen.getByText("That page doesn't exist.")).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Sections' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
   });
 
   it('says so when a path goes deeper than any page does', () => {

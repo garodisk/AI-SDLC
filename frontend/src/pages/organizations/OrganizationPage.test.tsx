@@ -275,6 +275,7 @@ describe('OrganizationPage', () => {
       renderPagesAt('/organizations/1');
 
       expect(screen.getByText('Loading the organization…')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       answer(organizationDetail());
       expect(
         await screen.findByRole('heading', { level: 1, name: 'Northwind Labs' }),
@@ -294,6 +295,7 @@ describe('OrganizationPage', () => {
         'href',
         '/organizations',
       );
+      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     });
   });

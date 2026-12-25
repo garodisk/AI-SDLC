@@ -28,6 +28,12 @@ describe('PageHeader', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1); // the dark-mode toggle
   });
 
+  it('still has the toggle, with no heading, before there is a title to show', () => {
+    renderWithApp(<PageHeader />);
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
+  });
+
   it.each([
     ['no main action', undefined],
     ['a main action', <button type="button">New deal</button>],

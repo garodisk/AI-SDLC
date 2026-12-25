@@ -29,7 +29,7 @@ The MVP is built and merged into `main`. Working on the harness on the `harness`
 
 ## Dark mode (branch `dark-mode`)
 
-Built following `docs/changes/dark-mode/plan.md`, phase by phase. `npm run check` passes: 115 backend tests (pytest), 736 frontend tests (Vitest, 99.6% statement coverage) and 41 end-to-end tests (Playwright in Chrome), 8 of them new in `e2e/dark-mode.spec.ts`.
+Built following `docs/changes/dark-mode/plan.md`, phase by phase. `npm run check` passes: 115 backend tests (pytest), 737 frontend tests (Vitest, 99.6% statement coverage) and 42 end-to-end tests (Playwright in Chrome), 9 of them new in `e2e/dark-mode.spec.ts`.
 
 - **What it does:** a toggle at the top right of every page (in the page header, and in the pipeline's band), labelled "Dark mode", with a sun in light and a moon in dark. Light is the default. The choice is saved on the backend (`GET` and `PUT /api/settings`, a `settings` table, migration `0002`), so another browser on the same computer opens in the same mode. The browser also keeps a copy so the first paint is right, and the backend wins once it answers. If a save fails, the page goes back to the mode it had and a message says so.
 - **Colours:** all in `frontend/src/styles/tokens.css`. The `[data-theme='dark']` block overrides only what differs from light. Stage colours, the charts and the KPI tiles take their colours from the tokens, so nothing is set per screen.
@@ -46,6 +46,7 @@ Changes from the plan:
 - **Negotiation's fill:** Midnight is nearly invisible on the near-black panel, so as a bar or a dot it's lightened to `#4F7F8F`. The spec says so. The other brand fills are unchanged.
 - **Text on strong fills:** white on the lightened Raspberry or Sea Green fails AA, so the delete button, the Late tag, the overdue badge, error toasts and a ticked box use dark text (`#04232E`) in dark mode.
 - **Sidebar and band:** they take the panel colour in dark, so they stay the darkest surfaces. Tooltips, toasts and chart tooltips stay Midnight, which is lighter than the panels under them.
+- **Pages with nothing to show:** a record page that is loading or can't find its record, and the "That page doesn't exist." page, also have the toggle, on its own in a header with no title. `PageHeader`'s title is optional for this. The review of the branch found them without one.
 - **Extra files:** `tokens.test.ts`, and a line in the e2e fixture that puts the stored mode back to light before each test, since the reset command leaves it alone. `test_seed.py` now compares the four record tables, not every table, since `settings` has no `id` and isn't sample data.
 
 ## Running it

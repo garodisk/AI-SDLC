@@ -28,11 +28,17 @@ export function OrganizationPage() {
     </Link>
   );
 
-  if (organization.isPending) return <Loading what="the organization" />;
+  if (organization.isPending)
+    return (
+      <>
+        <PageHeader />
+        <Loading what="the organization" />
+      </>
+    );
   if (organization.error)
     return (
       <>
-        {back}
+        <PageHeader before={back} />
         <LoadError error={organization.error} />
       </>
     );
