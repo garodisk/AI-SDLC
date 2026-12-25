@@ -18,14 +18,15 @@ Accountable is a business management system: a sales CRM that will grow into a f
 
 **What it has:** five sections (Dashboard, Pipeline, Deals, Contacts and Organizations), four kinds of record (organizations, contacts, deals and activities), realistic sample data, one command to start and one to reset.
 
-**What it doesn't have yet:** sign-in, user accounts or several users; sharing data between people or a record of who did what; dark mode or a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; running anywhere but the one computer.
+**What it doesn't have yet:** sign-in, user accounts or several users; sharing data between people or a record of who did what; a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; running anywhere but the one computer.
 
 ## Platform
 
-- **Browser:** Google Chrome on a laptop or desktop screen at least 1280 pixels wide, in light mode. Other browsers and narrower screens aren't tested.
+- **Browser:** Google Chrome on a laptop or desktop screen at least 1280 pixels wide, in light or dark mode. Other browsers and narrower screens aren't tested.
 - **Runs locally:** one documented command starts it, on Mac, Linux and Windows, and it needs no internet connection.
 - **Keeps every change:** a change is still there after a browser refresh, and every time the app starts it shows every change made before.
 - **Reset:** one documented command puts the sample data back, to start again from scratch.
+- **Appearance:** a light and a dark mode, switched by a toggle on every page. Light is the default, and the chosen mode is saved, so it's the same the next time the app starts.
 
 ## Records
 
@@ -141,6 +142,7 @@ The look of every screen is drawn in `docs/mockups/4-chosen.html`, with screensh
   - Links to the five sections, with Lucide icons, in this order: Dashboard, Pipeline, Deals, Contacts, Organizations.
   - The current section has a Sea Green marker and Sea Green icon. Sidebar text is Sea Mist.
 - A **main area** on the page background, with each page's title (H1) at the top left and its main action at the top right, such as "New deal".
+- A **dark-mode toggle** sits in that top-right header slot on every page: beside the main action where there is one, and on its own on the Dashboard and the record pages. It switches the whole app between light and dark, has an accessible label, and works by keyboard like any other control.
 - The content fills the full width of the window, with 32px padding (24px when the sidebar is a rail). Nothing on any page scrolls sideways at 1280px or wider.
 - **Routes:** `/` (dashboard), `/pipeline`, `/deals`, `/deals/:id`, `/contacts`, `/contacts/:id`, `/organizations`, `/organizations/:id`. The browser's Back button works throughout, and every page has its own URL that survives a refresh.
 - Opening a record that doesn't exist shows a message such as "That deal doesn't exist."
@@ -165,6 +167,7 @@ The landing page, and the showpiece: how sales are going at a glance. It's laid 
 - Axes and gridlines are light grey, and labels use the muted text colour.
 - Money on axes is abbreviated with its currency ("$40k"), and tooltips show the full amount ("$40,250").
 - Each chart has a text alternative for screen readers listing its figures.
+- In dark mode the charts follow the theme: axes and gridlines use a faint light line, labels use the dark muted text, and the series keep their stage and brand colours (lightened where needed), so the revenue line stays Sea Green.
 
 Every figure is worked out from the live data, so marking a deal won or adding a follow-up changes the dashboard the next time it's shown.
 
@@ -288,7 +291,7 @@ The companies we do business with.
 
 ## Look and feel
 
-Light mode, designed for a laptop or desktop screen.
+Designed for a laptop or desktop screen, in a light and a dark mode. Light is the default and looks exactly as it did before this change; everything below describes it. Dark mode keeps the same layout, type, spacing and shapes, and changes only the surfaces and the text shades, following the brand's dark palette. The colours live in one place as tokens, so switching mode swaps their values with no per-screen overrides.
 
 ### Fonts
 
@@ -333,12 +336,30 @@ Several brand colours fail WCAG AA as text, or with white text on them. So brand
   - Secondary buttons are white with Midnight text and a soft shadow.
   - The destructive button is Raspberry text shade with white text.
 
+**Dark mode** keeps every colour's meaning and swaps the surfaces and text shades, following the brand. The page background is `#04232E`, panels and cards are near-black (`#06171E`, a little darker than the page, since a shadow can't separate surfaces on a dark screen), and the body ink is Sea Mist `#CDD8DB`. The brand fills are unchanged, so each stage keeps its colour; what changes is the text shade, lightened on dark so every pairing still meets WCAG AA. Sea Green `#06D6A0` and Marigold `#FFC145` are bright enough to be their own text on dark; Coral, Cerulean and Raspberry are lightened for text, links, focus rings and any fill carrying light text. Dialogs, menus, popovers, tooltips and toasts are built on the same tokens, so they switch with the mode, and the charts follow it too.
+
+| Token | Dark surface / fill | Dark text | Used for |
+|---|---|---|---|
+| Page | `#04232E` | — | Page background |
+| Panel | `#06171E` | — | Panels, cards, tables, dialogs |
+| Ink | — | Sea Mist `#CDD8DB` | Body text |
+| Sea Green | `#06D6A0` | `#06D6A0` | Primary, Won, Call, active nav, revenue line |
+| Marigold | `#FFC145` | `#FFC145` | Qualified, Note |
+| Coral | `#F78C6B` | `#F89B7E` | Proposal |
+| Cerulean | `#118AB2` | `#4FB3D4` | New, Email, links, information, focus ring |
+| Raspberry | `#EF476F` | `#F2778F` | Late, overdue, delete, errors |
+| Late card | `#3A1620` | `#F2778F` | Late cards, with their date and Late tag |
+| Muted text | — | `#8FA3AA` | Secondary text, captions, axis labels |
+| Grey | `#B7C5CA` | — | Lost |
+
+These dark text shades are each checked against their surface for AA when the tokens are built, as the light shades were. Light mode's values above are unchanged.
+
 ### Surfaces and shape
 
-- **Panels and cards:** white and rounded (12px for panels, 10px for cards, 8px for buttons and inputs), with no outline. A soft shadow (`0 1px 2px rgb(7 59 76 / 6%), 0 4px 12px rgb(7 59 76 / 6%)`) separates them from the page.
+- **Panels and cards:** white and rounded (12px for panels, 10px for cards, 8px for buttons and inputs), with no outline. A soft shadow (`0 1px 2px rgb(7 59 76 / 6%), 0 4px 12px rgb(7 59 76 / 6%)`) separates them from the page. In dark mode the soft shadow barely shows, so a panel is told apart by its near-black surface against the slightly lighter page, with the radii and the no-outline rule unchanged.
 - **Things the brand rules out:** no border on one edge of a panel, no single-line rule across the top of the page, and gradients only for the chart area fill.
 - **Spacing:** on a 4px grid. Panels have 24px padding, and the grid has a 24px gap.
-- **Table rows:** 44px tall, divided by very light lines (`#E2E9EB`), with a hover tint of `#F6F9FA`.
+- **Table rows:** 44px tall, divided by very light lines (`#E2E9EB`), with a hover tint of `#F6F9FA`. In dark mode the divider lines and the hover tint use dark equivalents of these.
 
 ### Language
 
@@ -349,12 +370,12 @@ Several brand colours fail WCAG AA as text, or with white text on them. So brand
 
 ### Accessibility
 
-- **Keyboard:** everything works by keyboard alone. That includes moving deals between stages (by keyboard drag or the "Move to stage" menu), the dialogs, the follow-up checkboxes and the table sorting.
-- **Focus:** always visible, as a 2px Cerulean text-shade ring with a 2px offset.
+- **Keyboard:** everything works by keyboard alone. That includes moving deals between stages (by keyboard drag or the "Move to stage" menu), the dialogs, the follow-up checkboxes, the table sorting and the dark-mode toggle.
+- **Focus:** always visible, as a 2px Cerulean text-shade ring with a 2px offset. In dark mode the ring uses the lightened Cerulean, so it stays visible on dark.
 - **Dialogs** trap focus and return it to the button that opened them. A dialog opened from a "⋯" menu returns focus to the "⋯" button.
 - **Labels:** icon buttons have accessible labels, form fields have labels, and errors are linked to their fields.
 - **Colour is never the only signal:** late deals say "Late", overdue follow-ups say "Overdue", and chips have text.
-- **Contrast:** all text meets WCAG AA (4.5:1, or 3:1 for text 24px or larger).
+- **Contrast:** all text meets WCAG AA (4.5:1, or 3:1 for text 24px or larger), in both light and dark mode.
 
 ## Sample data
 
@@ -385,12 +406,12 @@ This follows `docs/TECH_STACK.md`.
 ### Structure
 
 - **`backend/`:** a FastAPI app with SQLAlchemy Core tables (no raw SQL), keeping its data in one SQLite file, `data/accountable.db`, which git ignores. When the database is new, it's created and filled with the sample data. Alembic migrations in `backend/migrations/` change the tables, so the user's data survives upgrades.
-  - One module per kind of record (`organizations.py`, `contacts.py`, `deals.py`, `activities.py`), plus `stages.py` (the stage rules), `pipeline.py` (the board and moves), `dashboard.py` and `seed.py`.
+  - One module per kind of record (`organizations.py`, `contacts.py`, `deals.py`, `activities.py`), plus `stages.py` (the stage rules), `pipeline.py` (the board and moves), `dashboard.py`, `settings.py` (stored preferences, such as the theme) and `seed.py`.
   - Routers in `backend/app/routers/` only handle HTTP. They open a transaction, call a module, and turn "not found" and rule errors into 404, 409 and 422.
 - **`frontend/`:** React with TypeScript and Vite, served on its own port, with Vite proxying `/api` to the backend.
   - One API file per area in `frontend/src/api/`, holding its types, query keys and TanStack Query hooks.
   - The API types are generated from the backend's OpenAPI description by `npm run api:types`, and a backend test fails if they're out of date.
-  - Pages are in `frontend/src/pages/<section>/`, shared components in `frontend/src/components/`, and logic such as formatting, stages, follow-up grouping and the board's optimistic move in `frontend/src/lib/`.
+  - Pages are in `frontend/src/pages/<section>/`, shared components in `frontend/src/components/`, and logic such as formatting, stages, follow-up grouping, the board's optimistic move and the theme (reading and setting the mode, applying it to the document root) in `frontend/src/lib/`. The colours are CSS custom properties on the document root, and a `data-theme` attribute of `light` or `dark` selects the set, so a change of mode swaps the token values with no per-screen overrides. A settings API file loads the stored mode and saves a change, and the last mode is cached in the browser so the right theme shows on first paint, before the backend answers.
 - **`e2e/`:** Playwright tests in Google Chrome, which start their own API and web servers on ports 8100 and 5174 with their own database.
 - **Root `package.json`:**
   - `npm run dev` starts both.
@@ -431,6 +452,8 @@ JSON over `/api`. Errors return a status code with `{ "detail": "message" }`, an
 | `POST /api/activities`, `PUT/DELETE /api/activities/{id}` | One activity. Stage-change entries answer 409 to PUT and DELETE. |
 | `POST /api/activities/{id}/done` | `{ done }`: marks a follow-up done or not done, which also powers Undo. |
 | `GET /api/dashboard` | Every dashboard figure, worked out on the server from the data. |
+| `GET /api/settings` | The stored preferences, including the theme (`light` or `dark`). |
+| `PUT /api/settings` | Updates a preference, such as the theme. |
 | `GET /api/health` | Answers when the API is up. |
 
 The server works out lateness, overdue follow-ups and expected revenue, so each has one definition. The frontend repeats lateness only to redraw a card the moment it moves.
@@ -447,6 +470,7 @@ The usual probabilities are kept in both Python and TypeScript, and a test on ea
 | `contacts` | `id`, `name`, `email`, `phone`, `job_title`, `organization_id` → organizations ON DELETE SET NULL, `status`, timestamps |
 | `deals` | `id`, `name`, `organization_id` → organizations NOT NULL ON DELETE CASCADE, `contact_id` → contacts ON DELETE SET NULL, `stage`, `value` (whole dollars), `probability`, `close_date`, `position`, timestamps |
 | `activities` | `id`, `type` (note, call, email, stage_change), `contact_id` → contacts ON DELETE CASCADE, `deal_id` → deals ON DELETE CASCADE, `description`, `occurred_at`, `follow_up_date`, `done`, timestamps. Exactly one of `contact_id` and `deal_id` is set. |
+| `settings` | `key`, `value`, timestamps. One row per preference; the theme is stored under the `key` `theme`, with `value` `light` or `dark`. A migration adds the table, and a new database starts with the theme `light`. |
 
 The foreign keys carry out the delete rules, with foreign keys turned on for every SQLite connection.
 
@@ -457,6 +481,6 @@ These hold for the whole product, and every change keeps them true:
 - **Speed:** with the sample data, every screen loads, and every action completes, in under a second. Every API request takes well under 100ms.
 - **Accessibility:** everything can be done with a keyboard alone, focus is always visible, and text meets WCAG AA contrast (see [Accessibility](#accessibility)).
 - **No errors:** using every screen and action in Chrome logs no errors in the browser's console, apart from the 404 Chrome logs when a record doesn't exist. The end-to-end tests fail on any other console error.
-- **Tests:** pytest covers the backend rules (stage probabilities, the Won and Lost effects, moves, deletes and their effects, timelines, the dashboard figures, the sample data, validation, migrations and the API types). Vitest covers frontend logic and components (formatting, stages, follow-up grouping, the optimistic move and moves in flight, the table, the delete dialog, returning focus, the deal form and follow-ups). The Playwright tests cover each section's add, search, sort, edit and delete, dragging between and within columns with a refresh after, logging and completing follow-ups, the dashboard updating after a win, the reset command, layout at 1280 and 1440 pixels, keyboard reach and speed.
+- **Tests:** pytest covers the backend rules (stage probabilities, the Won and Lost effects, moves, deletes and their effects, timelines, the dashboard figures, the sample data, validation, migrations, the settings read and write, and the API types). Vitest covers frontend logic and components (formatting, stages, follow-up grouping, the optimistic move and moves in flight, the table, the delete dialog, returning focus, the deal form, follow-ups and the theme toggle). The Playwright tests cover each section's add, search, sort, edit and delete, dragging between and within columns with a refresh after, logging and completing follow-ups, the dashboard updating after a win, the reset command, layout at 1280 and 1440 pixels, switching to dark mode and back with the choice kept after a reload, keyboard reach and speed.
 - **Hands-on:** a change that touches the screens is used in a real browser, the way a salesperson would, before it's called done. Passing tests is necessary, but it isn't enough.
 - **Daily use:** the person it's built for would really use it every day to track their own sales.
