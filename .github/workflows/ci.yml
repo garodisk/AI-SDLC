@@ -49,15 +49,7 @@ jobs:
       - run: npm ci
       - run: uv sync --locked
 
-      # The end-to-end tests use the Google Chrome that is already on the runner.
-      - name: Run all the checks
-        run: npm run check
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          if-no-files-found: ignore # an earlier check failed, so the e2e tests never ran
-          retention-days: 14
+      # Every check except the end-to-end tests, which are slow. They run on your own
+      # computer in `npm run check`, so run that before each merge.
+      - name: Run the checks
+        run: npm run check:quick

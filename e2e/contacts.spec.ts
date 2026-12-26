@@ -1,4 +1,4 @@
-import { expect, firstCellTexts, pick, test } from './fixtures';
+import { expect, firstCellTexts, pick, tableRows, test } from './fixtures';
 
 test('add a lead, a qualified contact and a customer, then filter by status', async ({ page }) => {
   await page.goto('/contacts');
@@ -26,6 +26,7 @@ test('add a lead, a qualified contact and a customer, then filter by status', as
 
 test('search, sort, edit and delete a contact', async ({ page }) => {
   await page.goto('/contacts');
+  await expect(tableRows(page).first()).toBeVisible(); // firstCellTexts doesn't wait for the rows to load
   const names = await firstCellTexts(page);
   expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })));
   await page.getByRole('button', { name: /^Name/ }).click();
