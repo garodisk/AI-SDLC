@@ -4,9 +4,10 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-Read `docs/spec.md` first. It describes the whole product as it stands today, and it's the authority on what the product does and how it looks.
+Read `docs/spec.md` first. It's a short summary of the whole product as it stands today, with an index of the area files in `docs/specs/`. Then read only the area files the current change touches. The summary and the area files together are the authority on what the product does and how it looks.
 
-- `docs/spec.md`: the product as it stands today
+- `docs/spec.md`: a short summary of the product as it stands today, and the index of the area files
+- `docs/specs/<area>.md`: the detail of one product area as it stands today, such as `docs/specs/deals.md`
 - `docs/changes/<branch name>/`: one folder per change, named after its branch, with its `intent.md` (what the change is for) and `plan.md` (how it gets built)
 - `docs/TECH_STACK.md`: the stack
 - `docs/BRAND.md`: the look, for UI work
@@ -14,7 +15,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today, an
 - `docs/STATUS.md`: what's done so far
 - `docs/IMPROVE.md`: the step to follow at Deploy, after the review fixes and before the merge
 
-Only read the current change's folder, the one named after the branch you're on. The other folders are history: what's still true from them is already in `docs/spec.md`. A change updates `docs/spec.md` so it describes the product as it will be once the change is merged.
+Only read the current change's folder, the one named after the branch you're on. The other folders are history: what's still true from them is already in the spec. A change keeps every spec file it affects up to date in the same change, `docs/spec.md` and the area files in `docs/specs/`, so they describe the product as it will be once the change is merged. If a change brings in a new area, add an area file for it and add it to the index in `docs/spec.md`.
 
 ## Checks and testing
 
