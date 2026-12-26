@@ -49,6 +49,14 @@ Changes from the plan:
 - **Pages with nothing to show:** a record page that is loading or can't find its record, and the "That page doesn't exist." page, also have the toggle, on its own in a header with no title. `PageHeader`'s title is optional for this. The review of the branch found them without one.
 - **Extra files:** `tokens.test.ts`, and a line in the e2e fixture that puts the stored mode back to light before each test, since the reset command leaves it alone. `test_seed.py` now compares the four record tables, not every table, since `settings` has no `id` and isn't sample data.
 
+## Subagents (branch `subagents`)
+
+Two project subagents in `.claude/agents/`, both on Sonnet. Neither changes any code.
+
+- **reviewer:** reviews the changes on a branch against `docs/REVIEW.md` and reports findings by severity, Important first, then at most five nits. It reads the branch's commits, its uncommitted changes and its new files, along with `AGENTS.md`, the spec, `docs/STANDARDS.md` and the change's folder in `docs/changes/`. Its tools are Read, Grep, Glob and Bash. A PreToolUse hook in its file (`.claude/hooks/reviewer-read-only.mjs`, tested in `reviewer-read-only.test.mjs`) lets its Bash run only commands that read, such as `git diff`, `git log`, `git show`, `git grep` and `grep`. It blocks everything else, redirects to a file, command substitution, options that write a file or run a program, and `.env`. It doesn't run the tests or `npm run check`, and its report says so.
+- **ui-check:** checks the running app (`http://localhost:5173`) with the Playwright MCP server. It opens the five pages, a record page of each kind, the two "not found" pages and two dialogs, in light and dark mode, plus the five pages at 1280px. It checks each against the brand skill and `docs/spec.md`, and reports what is broken or off-brand. Its screenshots go in `.playwright-mcp/`, which git ignores. It has no tool that edits files, only the Playwright tools it needs, and it's told to look and not to save anything in the app. It puts the saved light or dark mode back as it found it.
+- **Not tried yet:** the files were written mid-session and this session didn't load them, so neither agent has run. The hook's command was run by hand with the JSON Claude Code sends, and it blocked `touch`, `git commit` and `cat .env` and allowed `git diff main...HEAD | head -5`. Next: restart Claude Code, then ask ui-check to look at the dashboard and the pipeline, and reviewer to review a commit.
+
 ## Running it
 
 You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome. `npm run check` also needs [gitleaks](https://github.com/gitleaks/gitleaks#installing).
