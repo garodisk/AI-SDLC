@@ -29,7 +29,7 @@ It runs every check, even after one fails, then prints a summary and exits with 
 - gitleaks across the files and the history (the git-ignored `.env` is allowed, see `.gitleaks.toml`)
 - `npm test`, with unit test coverage of at least 80% for the frontend and for the backend
 
-While you work, `npm run check:quick` runs the same checks without the end-to-end tests, and `npm run format` fixes the formatting.
+While you work, `npm run check:quick` runs the same checks without the end-to-end tests, and `npm run format` fixes the formatting. CI on GitHub runs `npm run check:quick` too, so `npm run check` on your computer is the only run of the end-to-end tests: don't skip it before a merge.
 
 `npm test` runs every suite, even after one fails, then prints a summary and exits with 1 if any failed:
 
