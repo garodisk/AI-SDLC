@@ -8,20 +8,49 @@ import type { Stage } from '../api/deals';
 export interface Look {
   label: string;
   fill: string; // the brand colour, for bars and dots
-  tint: string; // for chips and icon circles, with Midnight text
-  text: string; // the text shade, for text and lines on white
+  tint: string; // for chips and icon circles, with ink text
+  text: string; // the text shade, for text and lines on a panel
 }
+
+// Each colour's look is made of tokens from styles/tokens.css, so it follows the mode.
+type Colour = Omit<Look, 'label'>;
+const CERULEAN: Colour = {
+  fill: 'var(--cerulean)',
+  tint: 'var(--cerulean-tint)',
+  text: 'var(--cerulean-text)',
+};
+const MARIGOLD: Colour = {
+  fill: 'var(--marigold)',
+  tint: 'var(--marigold-tint)',
+  text: 'var(--marigold-text)',
+};
+const CORAL: Colour = {
+  fill: 'var(--coral)',
+  tint: 'var(--coral-tint)',
+  text: 'var(--coral-text)',
+};
+const SEA_GREEN: Colour = {
+  fill: 'var(--sea-green)',
+  tint: 'var(--sea-green-tint)',
+  text: 'var(--sea-green-text)',
+};
+const MIDNIGHT: Colour = {
+  fill: 'var(--midnight-fill)',
+  tint: 'var(--midnight-tint)',
+  text: 'var(--ink)',
+};
+const GREY: Colour = { fill: 'var(--grey)', tint: 'var(--grey-tint)', text: 'var(--muted)' };
 
 export const STAGE_ORDER: Stage[] = ['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost'];
 export const OPEN_STAGES: Stage[] = ['new', 'qualified', 'proposal', 'negotiation'];
 
 export const STAGES: Record<Stage, Look> = {
-  new: { label: 'New', fill: '#118AB2', tint: '#D4EAF1', text: '#0E7699' },
-  qualified: { label: 'Qualified', fill: '#FFC145', tint: '#FFF4DE', text: '#896825' },
-  proposal: { label: 'Proposal', fill: '#F78C6B', tint: '#FEEAE4', text: '#A05A45' },
-  negotiation: { label: 'Negotiation', fill: '#073B4C', tint: '#D2DCDF', text: '#073B4C' },
-  won: { label: 'Won', fill: '#06D6A0', tint: '#D2F8EE', text: '#037C5C' },
-  lost: { label: 'Lost', fill: '#B7C5CA', tint: '#EEF2F3', text: '#4E6A74' },
+  new: { label: 'New', ...CERULEAN },
+  qualified: { label: 'Qualified', ...MARIGOLD },
+  proposal: { label: 'Proposal', ...CORAL },
+  negotiation: { label: 'Negotiation', ...MIDNIGHT },
+  won: { label: 'Won', ...SEA_GREEN },
+  lost: { label: 'Lost', ...GREY },
 };
 
 /** Also in backend/app/stages.py; both are pinned to the intent's numbers by a test. */
@@ -37,16 +66,16 @@ export const USUAL_PROBABILITY: Record<Stage, number> = {
 export const STATUS_ORDER: Status[] = ['lead', 'qualified', 'customer'];
 
 export const STATUSES: Record<Status, Look> = {
-  lead: { label: 'Lead', fill: '#118AB2', tint: '#D4EAF1', text: '#0E7699' },
-  qualified: { label: 'Qualified', fill: '#FFC145', tint: '#FFF4DE', text: '#896825' },
-  customer: { label: 'Customer', fill: '#06D6A0', tint: '#D2F8EE', text: '#037C5C' },
+  lead: { label: 'Lead', ...CERULEAN },
+  qualified: { label: 'Qualified', ...MARIGOLD },
+  customer: { label: 'Customer', ...SEA_GREEN },
 };
 
 export const ACTIVITY_TYPES: Record<ActivityType, Look> = {
-  note: { label: 'Note', fill: '#FFC145', tint: '#FFF4DE', text: '#896825' },
-  call: { label: 'Call', fill: '#06D6A0', tint: '#D2F8EE', text: '#037C5C' },
-  email: { label: 'Email', fill: '#118AB2', tint: '#D4EAF1', text: '#0E7699' },
-  stage_change: { label: 'Stage change', fill: '#073B4C', tint: '#D2DCDF', text: '#073B4C' },
+  note: { label: 'Note', ...MARIGOLD },
+  call: { label: 'Call', ...SEA_GREEN },
+  email: { label: 'Email', ...CERULEAN },
+  stage_change: { label: 'Stage change', ...MIDNIGHT },
 };
 
 export function isOpen(stage: Stage): boolean {

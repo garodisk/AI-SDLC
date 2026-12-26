@@ -128,6 +128,15 @@ activities = Table(
 )
 
 
+settings = Table(
+    "settings",
+    metadata,
+    Column("key", String(60), primary_key=True),
+    Column("value", String(60), nullable=False),
+    *_timestamps(),
+)
+
+
 def inserted_id(result: CursorResult) -> int:
     """The id of the row an insert just made."""
     primary_key = result.inserted_primary_key

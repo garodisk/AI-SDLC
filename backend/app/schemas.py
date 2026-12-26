@@ -34,6 +34,7 @@ Industry = Literal[
     "Other",
 ]
 DealFilter = Literal["open", "won", "lost", "all"]
+Theme = Literal["light", "dark"]
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
@@ -245,6 +246,19 @@ class Board(Model):
     late_count: int
     won_this_month_count: int
     won_this_month_value: int
+
+
+# ---------- Settings ----------
+
+
+class Settings(Model):
+    theme: Theme
+
+
+class SettingsUpdate(Model):
+    """Any preference left out stays as it is."""
+
+    theme: Theme | None = None
 
 
 # ---------- Dashboard ----------

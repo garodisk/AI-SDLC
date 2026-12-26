@@ -12,7 +12,7 @@ import type { Dashboard } from '../../api/dashboard';
 import { Panel } from '../../components/Panel';
 import { money, moneyShort, plural } from '../../lib/format';
 
-const tick = { fill: '#4E6A74', fontSize: 11 };
+const tick = { fill: 'var(--muted)', fontSize: 11 };
 
 export function monthLabel(month: string, pattern = 'MMM') {
   return format(parse(month, 'yyyy-MM', new Date()), pattern);
@@ -39,12 +39,17 @@ export function RevenueChart({ months }: { months: Dashboard['months'] }) {
           >
             <defs>
               <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#06D6A0" stopOpacity={0.35} />
-                <stop offset="1" stopColor="#06D6A0" stopOpacity={0.02} />
+                <stop offset="0" stopColor="var(--sea-green)" stopOpacity={0.35} />
+                <stop offset="1" stopColor="var(--sea-green)" stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="#E2E9EB" vertical={false} />
-            <XAxis dataKey="label" tick={tick} tickLine={false} axisLine={{ stroke: '#E2E9EB' }} />
+            <CartesianGrid stroke="var(--line)" vertical={false} />
+            <XAxis
+              dataKey="label"
+              tick={tick}
+              tickLine={false}
+              axisLine={{ stroke: 'var(--line)' }}
+            />
             <YAxis
               tick={tick}
               tickLine={false}
@@ -53,7 +58,7 @@ export function RevenueChart({ months }: { months: Dashboard['months'] }) {
               width={52}
             />
             <Tooltip
-              cursor={{ stroke: '#B7C5CA', strokeDasharray: '3 3' }}
+              cursor={{ stroke: 'var(--grey)', strokeDasharray: '3 3' }}
               content={({ active, payload }) => {
                 const point = active && payload?.[0]?.payload;
                 if (!point) return null;
@@ -69,11 +74,16 @@ export function RevenueChart({ months }: { months: Dashboard['months'] }) {
             <Area
               type="monotone"
               dataKey="revenue"
-              stroke="#037C5C"
+              stroke="var(--sea-green-text)"
               strokeWidth={2.5}
               fill="url(#revenueFill)"
-              dot={{ r: 3, fill: '#fff', stroke: '#037C5C', strokeWidth: 2 }}
-              activeDot={{ r: 5.5, fill: '#037C5C', stroke: '#fff', strokeWidth: 2.5 }}
+              dot={{ r: 3, fill: 'var(--panel)', stroke: 'var(--sea-green-text)', strokeWidth: 2 }}
+              activeDot={{
+                r: 5.5,
+                fill: 'var(--sea-green-text)',
+                stroke: 'var(--panel)',
+                strokeWidth: 2.5,
+              }}
               isAnimationActive={false}
             />
           </AreaChart>

@@ -26,21 +26,40 @@
   --cerulean-tint: #d4eaf1;
   --raspberry-tint: #fce8ed;
   --midnight-tint: #d2dcdf;
+  --midnight-fill: var(--midnight); /* Midnight as a stage fill: bars, dots */
   --grey-tint: #eef2f3;
 
   /* Late cards */
   --late-card: #fce8ed;
   --late-text: #a52f4c;
+  --late-card-hover: #f9dde4;
 
   /* Surfaces */
   --page: #f0f4f5;
   --panel: #ffffff;
   --card: #f4f7f8;
+  --card-hover: #edf2f3;
   --line: #e2e9eb;
   --row-hover: #f6f9fa;
-  --ink: var(--midnight);
+  --count-bg: #e8eef0;
+  --raised: #ffffff; /* menus and lists that open over the page */
+  --field: #ffffff;
+  --field-line: #c5d2d6;
+  --placeholder: #757575;
+  --check-line: #8fa3a9;
+  --overlay: rgb(7 59 76 / 40%);
   --shadow: 0 1px 2px rgb(7 59 76 / 6%), 0 4px 12px rgb(7 59 76 / 6%);
   --shadow-lifted: 0 6px 16px rgb(7 59 76 / 14%), 0 18px 40px rgb(7 59 76 / 16%);
+
+  /* Ink, and what sits on the surfaces that are dark in both modes */
+  --ink: var(--midnight);
+  --chrome: var(--midnight); /* the sidebar and the pipeline band */
+  --white: #ffffff;
+  --on-strong: #ffffff; /* text on a strong fill: danger, overdue, Late, a ticked box */
+
+  /* Hover shades of the fills that have one */
+  --sea-green-hover: #05c393;
+  --danger-hover: #a92f4d;
 
   /* Shape and space */
   --radius-panel: 12px;
@@ -52,4 +71,56 @@
   --font-sans: 'Instrument Sans', system-ui, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Dark mode, from docs/spec.md "Colour". It overrides surfaces, ink, text shades, tints and
+   lines. The brand fills stay as they are, so each stage keeps its colour. Every text shade
+   is checked against its surface by tokens.test.ts. */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Text shades (4.5:1 or better on the panel) */
+  --sea-green-text: #06d6a0;
+  --marigold-text: #ffc145;
+  --coral-text: #f89b7e;
+  --cerulean-text: #4fb3d4;
+  --raspberry-text: #f2778f;
+  --muted: #8fa3aa;
+
+  /* Tints: about 18% of the fill over the panel */
+  --sea-green-tint: #063935;
+  --marigold-tint: #333625;
+  --coral-tint: #312c2c;
+  --cerulean-tint: #082c39;
+  --raspberry-tint: #30202d;
+  --midnight-tint: #17303a;
+  --midnight-fill: #4f7f8f; /* lightened so Negotiation shows on the near-black panel */
+  --grey-tint: #26363d;
+
+  /* Late cards */
+  --late-card: #3a1620;
+  --late-text: #f2778f;
+  --late-card-hover: #471b27;
+
+  /* Surfaces: panels are darker than the page, since a shadow can't separate them */
+  --page: #04232e;
+  --panel: #06171e;
+  --card: #0c2a36;
+  --card-hover: #17394a;
+  --line: #1a3844;
+  --row-hover: #0a2430;
+  --count-bg: #17303a;
+  --raised: #0e2e3b;
+  --field: #04232e;
+  --field-line: #35535f;
+  --placeholder: #8fa3aa;
+  --overlay: rgb(0 0 0 / 60%);
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 30%);
+  --shadow-lifted: 0 6px 16px rgb(0 0 0 / 45%), 0 18px 40px rgb(0 0 0 / 55%);
+
+  --ink: var(--sea-mist);
+  --chrome: #06171e;
+  --on-strong: #04232e;
+
+  --danger-hover: #f58ba0;
 }

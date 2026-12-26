@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
 import { Toaster } from './components/Toaster';
+import { THEME_CACHE_KEY } from './lib/theme';
 import { APP_ROUTES } from './test/appData';
 import { failure, fakeApi } from './test/render';
 
@@ -88,6 +89,7 @@ describe('App', () => {
 
     expect(screen.getByText("That page doesn't exist.")).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Sections' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
   });
 
   it('says so when a path goes deeper than any page does', () => {
@@ -96,6 +98,30 @@ describe('App', () => {
     renderAppAt('/deals/3/edit');
 
     expect(screen.getByText("That page doesn't exist.")).toBeInTheDocument();
+  });
+
+  it("starts in the mode the backend holds, even when the browser's copy says otherwise", async () => {
+    localStorage.setItem(THEME_CACHE_KEY, 'light');
+    fakeApi({ ...APP_ROUTES, 'GET /api/settings': () => ({ theme: 'dark' }) });
+
+    renderAppAt('/');
+
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'dark'));
+    expect(localStorage.getItem(THEME_CACHE_KEY)).toBe('dark');
+  });
+
+  it('keeps the browser mode when the backend cannot say', async () => {
+    localStorage.setItem(THEME_CACHE_KEY, 'dark');
+    document.documentElement.dataset.theme = 'dark';
+    fakeApi({
+      ...APP_ROUTES,
+      'GET /api/settings': () => failure(500, 'The server had a problem.'),
+    });
+
+    renderAppAt('/');
+
+    expect(await pageHeading('Dashboard')).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
   });
 
   it('says so when a record does not exist', async () => {

@@ -247,6 +247,7 @@ describe('ContactPage', () => {
       renderPagesAt('/contacts/2');
 
       expect(screen.getByText('Loading the contact…')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       answer(contactDetail());
       expect(
         await screen.findByRole('heading', { level: 1, name: /Maya Chen/ }),
@@ -260,6 +261,7 @@ describe('ContactPage', () => {
       renderPagesAt('/contacts/2');
 
       expect(await screen.findByRole('alert')).toHaveTextContent("That contact doesn't exist.");
+      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /Contacts/ })).toHaveAttribute('href', '/contacts');
       expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     });

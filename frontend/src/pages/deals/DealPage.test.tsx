@@ -363,6 +363,7 @@ describe('DealPage', () => {
         routes: { 'GET /api/deals/99': () => failure(404, "That deal doesn't exist.") },
       });
       expect(await screen.findByRole('alert')).toHaveTextContent("That deal doesn't exist.");
+      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
 
@@ -377,6 +378,7 @@ describe('DealPage', () => {
         routes: { 'GET /api/deals/3': () => new Promise((resolve) => (answer = resolve)) },
       });
       expect(await screen.findByText('Loading the deal…')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
 
       answer({ ...renewal, timeline: [] });

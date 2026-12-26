@@ -7,6 +7,12 @@ import path from 'node:path';
 export const TEST_DB = path.join(__dirname, '.data', 'test.db');
 export const API = 'http://127.0.0.1:8100';
 
+/** Puts the stored colour mode back to the default, which the reset command leaves alone. */
+export async function resetTheme(request: APIRequestContext) {
+  const response = await request.put(`${API}/api/settings`, { data: { theme: 'light' } });
+  expect(response.ok()).toBeTruthy();
+}
+
 /** Runs the real reset command against the test database. */
 export function resetData() {
   execFileSync('uv', ['run', 'python', '-m', 'backend.app.seed', '--db', TEST_DB], {
@@ -18,8 +24,9 @@ export function resetData() {
 
 export const test = base.extend<{ consoleErrors: string[] }>({
   consoleErrors: [
-    async ({ page }, use) => {
+    async ({ page, request }, use) => {
       resetData();
+      await resetTheme(request);
       const errors: string[] = [];
       page.on('console', (message) => {
         if (message.type() === 'error') errors.push(message.text());

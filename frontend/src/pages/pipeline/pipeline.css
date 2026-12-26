@@ -1,7 +1,7 @@
 /* Pipeline, after mockup 3: a Midnight band of figures, white columns topped by
    a stage colour bar, flat cards. Six columns share the width; nothing scrolls sideways. */
 .band {
-  background: var(--midnight);
+  background: var(--chrome);
   color: var(--sea-mist);
   border-radius: 16px;
   padding: 24px 28px;
@@ -14,7 +14,7 @@
   margin-bottom: 18px;
 }
 .band h1 {
-  color: #fff;
+  color: var(--white);
   font-size: 28px;
   font-weight: 600;
   letter-spacing: -0.015em;
@@ -25,12 +25,23 @@
   box-shadow: none;
 }
 .band .search input {
-  color: #fff;
+  color: var(--white);
 }
 .band .search input::placeholder {
   color: var(--sea-mist);
 }
 .band .search:focus-within {
+  outline-color: var(--sea-green);
+}
+.band .theme-toggle {
+  background: rgb(255 255 255 / 9%);
+  color: var(--white);
+  box-shadow: none;
+}
+.band .theme-toggle:hover {
+  background: rgb(255 255 255 / 16%);
+}
+.band .theme-toggle:focus-visible {
   outline-color: var(--sea-green);
 }
 .band-kpis {
@@ -55,7 +66,7 @@
   font-family: var(--font-mono);
   font-size: 30px;
   font-weight: 500;
-  color: #fff;
+  color: var(--white);
   letter-spacing: -0.02em;
   margin: 2px 0;
 }
@@ -77,7 +88,7 @@
   gap: 12px;
 }
 .col {
-  background: #fff;
+  background: var(--panel);
   border-radius: 14px;
   box-shadow: var(--shadow);
   padding: 12px 10px 10px;
@@ -120,7 +131,7 @@
   display: grid;
   place-items: center;
   cursor: pointer;
-  color: var(--midnight);
+  color: var(--ink);
 }
 .col-add:hover {
   background: var(--line);
@@ -133,7 +144,7 @@
   gap: 1px;
 }
 .col-sums b {
-  color: var(--midnight);
+  color: var(--ink);
   font-family: var(--font-mono);
   font-weight: 500;
 }
@@ -173,13 +184,13 @@
   touch-action: manipulation;
 }
 .card:hover {
-  background: #edf2f3;
+  background: var(--card-hover);
 }
 .card.is-late {
   background: var(--late-card);
 }
 .card.is-late:hover {
-  background: #f9dde4;
+  background: var(--late-card-hover);
 }
 .card.dragging {
   opacity: 0.35;
@@ -255,7 +266,7 @@
   height: 24px;
   border-radius: 8px;
   background: var(--midnight);
-  color: #fff;
+  color: var(--white);
   display: grid;
   place-items: center;
   font-size: 10px;
