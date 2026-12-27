@@ -1,6 +1,5 @@
 import { Plus, Search, TrendingUp } from 'lucide-react';
 import type { Board } from '../../api/pipeline';
-import { ThemeToggle } from '../../components/ThemeToggle';
 import { money, plural } from '../../lib/format';
 
 /** The Midnight band: title, search, New deal, and the four headline figures. */
@@ -33,7 +32,6 @@ export function PipelineBand({
           <button type="button" className="btn btn-primary" onClick={onNew}>
             <Plus size={16} aria-hidden="true" /> New deal
           </button>
-          <ThemeToggle />
         </div>
       </div>
       {board && (

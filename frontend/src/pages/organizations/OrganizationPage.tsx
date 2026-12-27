@@ -2,6 +2,7 @@ import { ChevronLeft, Pencil, Plus, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useDeleteOrganization, useOrganization } from '../../api/organizations';
+import { RecordAuthors } from '../../components/AddedBy';
 import { LateTag, StageChip, StatusChip } from '../../components/Chips';
 import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { EmptyState, LoadError, Loading } from '../../components/EmptyState';
@@ -78,6 +79,7 @@ export function OrganizationPage() {
             <dd>{org.industry ?? '—'}</dd>
             <dt>Notes</dt>
             <dd style={{ whiteSpace: 'pre-wrap' }}>{org.notes || '—'}</dd>
+            <RecordAuthors addedBy={org.added_by} changedBy={org.changed_by} />
           </dl>
         </Panel>
         <Panel

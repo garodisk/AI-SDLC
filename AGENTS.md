@@ -17,6 +17,16 @@ Read `docs/spec.md` first. It's a short summary of the whole product as it stand
 
 Only read the current change's folder, the one named after the branch you're on. The other folders are history: what's still true from them is already in the spec. A change keeps every spec file it affects up to date in the same change, `docs/spec.md` and the area files in `docs/specs/`, so they describe the product as it will be once the change is merged. If a change brings in a new area, add an area file for it and add it to the index in `docs/spec.md`.
 
+## Settings, running it and test mode
+
+The app signs in and keeps its data on Supabase, so it needs three settings: `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. On this computer they're in `.env` at the repo root, which git ignores and which the user writes by hand (`README.md` has the steps). The values are secret: don't print one or put one in a file, a log or a commit. On Render they're entered in Render's settings, and `render.yaml` names them and holds no values.
+
+- `npm run dev` runs the app signed in against Supabase, on ports 8000 and 5173. It loads `.env` and needs an internet connection. A new Supabase database gets the sample data the first time the API starts.
+- `npm start` builds the frontend and serves it with the API from one process on port 8000, to try the built app on this computer. Render runs the plain `uvicorn` command in `render.yaml`, not `npm start`.
+- `npm run dev:test` runs the app in test mode, on ports 8200 and 5273, with its own database (`data/dev-test.db`). Sign in as `test@accountable.test` with the password `test`. It needs no `.env` and never contacts Supabase. This is the one to look at in a browser, and the one `ui-check` uses.
+- **Test mode** (`ACCOUNTABLE_TEST_MODE=1`) is for the tests and `npm run dev:test` only. Never set it in `.env` or `render.yaml`: the app refuses to start in it on Render. The tests, `npm run check` and CI run in test mode and need no `.env`, and the end-to-end tests fail on any request to Supabase.
+- Changes to the real database go through the migrations in `backend/migrations/`, which run when the API starts. The Supabase MCP server is connected read-only, to look and not to change. `npm run seed` replaces every record, and on a Supabase database it asks the user to type `yes` first.
+
 ## Checks and testing
 
 Run `npm run check` from the repo root before you call any piece of work done, and fix what it finds until it passes. Never weaken a rule to make it pass: if a rule doesn't suit the project, ask first.

@@ -29,6 +29,8 @@ const maya: Contact = {
   status: 'qualified',
   organization_id: 1,
   organization_name: 'Northwind Labs',
+  added_by: null,
+  changed_by: null,
   created_at: '2026-12-01T09:00:00',
   updated_at: '2026-12-01T09:00:00',
 };

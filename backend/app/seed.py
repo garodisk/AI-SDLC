@@ -3,12 +3,16 @@
 Every date is worked out from today, so "due soon", "overdue" and "late" are true
 on the day it runs. A fixed random seed makes it the same every time on the same day.
 
-Reset the database to the sample data with:
-    python -m backend.app.seed [--db PATH]
+Reset the database named by the settings to the sample data with:
+    python -m backend.app.seed
+A Supabase database asks first. In test mode (ACCOUNTABLE_TEST_MODE=1) the SQLite file named by
+ACCOUNTABLE_DB is reset without asking, and so is the file named by `--db PATH` whatever the
+settings are.
 """
 
 import argparse
 import random
+from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import NamedTuple
@@ -329,8 +333,8 @@ class _SampleDataBuilder:
     def __init__(self, conn: Connection) -> None:
         self.conn = conn
         self.rng = random.Random(2026)
-        self.now = clock.now()
-        self.today = self.now.date()
+        self.now = clock.now()  # UTC, like every stored time
+        self.today = clock.today()  # the server's calendar date, which dates are relative to
         self.org_ids: list[int] = []
         self.org_contacts: dict[int, list[int]] = {}
         self.contact_first: dict[int, str] = {}
@@ -358,12 +362,13 @@ class _SampleDataBuilder:
         return db.inserted_id(self.conn.execute(table.insert().values(**values)))
 
     def _at(self, day: date, hour: int | None = None) -> datetime:
-        """A time during the working day on `day`: never later than now, and never the day before."""
+        """A time during the working day on `day`, never later than now. It stays on `day`
+        unless that would put it in the future, as when the server's date is ahead of UTC's."""
         hour = hour if hour is not None else self.rng.randint(9, 16)
         minute = self.rng.choice((0, 15, 30, 45))
         moment = datetime.combine(day, time(hour, minute))
         latest = self.now - timedelta(minutes=self.rng.randint(5, 50))
-        return max(datetime.combine(day, time()), min(moment, latest))
+        return min(max(datetime.combine(day, time()), min(moment, latest)), self.now)
 
     def _at_days_before(self, day: date, fewest: int, most: int) -> datetime:
         return self._at(day - timedelta(days=self.rng.randint(fewest, most)))
@@ -540,11 +545,14 @@ class _SampleDataBuilder:
     def _newest_activity_times(self) -> list[datetime]:
         """For the first few open deals: an activity from a few hours ago, or yesterday."""
         yesterday = self.today - timedelta(days=1)
+        yesterday_times = [
+            datetime.combine(yesterday, time(16, 10)),
+            datetime.combine(yesterday, time(11, 30)),
+        ]
         return [
             self.now - timedelta(minutes=45),
             self.now - timedelta(minutes=130),
-            datetime.combine(yesterday, time(16, 10)),
-            datetime.combine(yesterday, time(11, 30)),
+            *(min(moment, self.now) for moment in yesterday_times),  # UTC may be behind the date
         ]
 
     def _log_on_open_deals(self) -> None:
@@ -613,19 +621,59 @@ def _months_back(per_month: list[int]) -> list[int]:
     return [11 - index for index, count in enumerate(per_month) for _ in range(count)]
 
 
-def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(
-        description="Reset the Accountable database to the sample data."
+def _load_settings() -> config.Config:
+    try:
+        return config.load()
+    except config.ConfigError as error:
+        raise SystemExit(str(error)) from None  # one message, with no traceback
+
+
+def _confirmed(app_config: config.Config, ask: Callable[[str], str]) -> bool:
+    """Only the tests' own databases are reset without asking: anything else holds real records."""
+    if app_config.is_test:
+        return True
+    question = (
+        f"This replaces every organization, contact, deal and activity in "
+        f"{app_config.database_label} with the sample data. People and their theme choices stay.\n"
+        'Type "yes" to carry on: '
     )
-    parser.add_argument("--db", type=Path, help="the database file (default: data/accountable.db)")
+    try:
+        return ask(question) == "yes"
+    except EOFError:  # nobody is there to answer
+        return False
+
+
+def main(
+    argv: list[str] | None = None,
+    *,
+    settings: config.Config | None = None,
+    ask: Callable[[str], str] = input,
+) -> None:
+    """Reset the database named by the settings. `settings` and `ask` stand in for the
+    environment and the keyboard in tests."""
+    parser = argparse.ArgumentParser(
+        description="Reset the Accountable database to the sample data. The database comes "
+        "from the settings (see docs/specs/deployment.md), and a Supabase database asks first."
+    )
+    parser.add_argument(
+        "--db",
+        type=Path,
+        help="reset this SQLite file instead, without asking and without reading the settings",
+    )
     args = parser.parse_args(argv)
-    path = (args.db or config.db_path()).resolve()
-    db.migrate(path)
-    engine = db.make_engine(path)
-    with engine.begin() as conn:
-        reset(conn)
-    engine.dispose()
-    print(f"Reset {path} to the sample data.")
+    app_config = settings or (config.in_test_mode(args.db.resolve()) if args.db else None)
+    app_config = app_config or _load_settings()
+    if not _confirmed(app_config, ask):
+        print("Nothing was changed.")
+        return
+    db.migrate(app_config.database)
+    engine = db.make_engine(app_config.database)
+    try:
+        with engine.begin() as conn:
+            reset(conn)
+    finally:
+        engine.dispose()
+    print(f"Reset {app_config.database_label} to the sample data.")
 
 
 if __name__ == "__main__":

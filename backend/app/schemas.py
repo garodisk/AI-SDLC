@@ -4,7 +4,7 @@ The frontend's TypeScript types are generated from these (`npm run api:types`),
 so a change here shows up there as a compile error until it's handled.
 """
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -12,6 +12,7 @@ from pydantic import (
     ConfigDict,
     EmailStr,
     Field,
+    PlainSerializer,
     StringConstraints,
     field_validator,
     model_validator,
@@ -34,10 +35,28 @@ Industry = Literal[
     "Other",
 ]
 DealFilter = Literal["open", "won", "lost", "all"]
-Theme = Literal["light", "dark"]
+Theme = Literal["light", "dark", "system"]
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+# Postgres enforces the column sizes in db.py, where SQLite lets anything through.
+WEBSITE_MAX_LENGTH = 300
+MAX_VALUE = 2_147_483_647  # the largest a whole-dollar column holds
+
+NAME_MAX_LENGTH = 120
+
+
+def _as_utc(moment: datetime) -> datetime:
+    """Stored times are UTC without an offset. Sent with one, they read as `2026-12-26T15:04:05Z`."""
+    return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
+
+
+# A point in time the API sends. A calendar date (`date`) is sent as it is.
+UtcDateTime = Annotated[datetime, PlainSerializer(_as_utc, return_type=datetime)]
+
+Name = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=NAME_MAX_LENGTH)
+]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+Phone = Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
 
 
 def _blank_to_none(value):
@@ -50,12 +69,22 @@ class Model(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class Authored(Model):
+    """A record that shows who added it and who last changed it, by name."""
+
+    added_by: str | None = Field(description="Who added it. None for sample data.")
+    changed_by: str | None = Field(description="Who last changed it. None for sample data.")
+
+
 # ---------- Organizations ----------
 
 
 class OrganizationIn(Model):
     name: Name
-    website: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
+    website: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=WEBSITE_MAX_LENGTH)]
+        | None
+    ) = None
     industry: Industry | None = None
     notes: Annotated[str, StringConstraints(max_length=5000)] | None = None
 
@@ -65,18 +94,20 @@ class OrganizationIn(Model):
     @classmethod
     def _add_scheme(cls, value: str | None) -> str | None:
         if value and not value.lower().startswith(("http://", "https://")):
-            return "https://" + value
+            value = "https://" + value
+        if value and len(value) > WEBSITE_MAX_LENGTH:  # the scheme counts
+            raise ValueError(f"String should have at most {WEBSITE_MAX_LENGTH} characters")
         return value
 
 
-class Organization(Model):
+class Organization(Authored):
     id: int
     name: str
     website: str | None
     industry: Industry | None
     notes: str | None
-    created_at: datetime
-    updated_at: datetime
+    created_at: UtcDateTime
+    updated_at: UtcDateTime
 
 
 class OrganizationRow(Organization):
@@ -91,7 +122,7 @@ class OrganizationRow(Organization):
 class ContactIn(Model):
     name: Name
     email: EmailStr | None = None
-    phone: ShortText | None = None
+    phone: Phone | None = None
     job_title: ShortText | None = None
     organization_id: int | None = None
     status: Status = "lead"
@@ -99,7 +130,7 @@ class ContactIn(Model):
     _blanks = field_validator("email", "phone", "job_title", mode="before")(_blank_to_none)
 
 
-class Contact(Model):
+class Contact(Authored):
     id: int
     name: str
     email: str | None
@@ -108,8 +139,8 @@ class Contact(Model):
     organization_id: int | None
     organization_name: str | None
     status: Status
-    created_at: datetime
-    updated_at: datetime
+    created_at: UtcDateTime
+    updated_at: UtcDateTime
 
 
 # ---------- Deals ----------
@@ -120,7 +151,7 @@ class DealIn(Model):
     organization_id: int
     contact_id: int | None = None
     stage: Stage = "new"
-    value: int = Field(ge=0)
+    value: int = Field(ge=0, le=MAX_VALUE)
     probability: int | None = Field(
         default=None,
         ge=0,
@@ -130,7 +161,7 @@ class DealIn(Model):
     close_date: date
 
 
-class Deal(Model):
+class Deal(Authored):
     id: int
     name: str
     organization_id: int
@@ -144,8 +175,8 @@ class Deal(Model):
     close_date: date
     position: int
     is_late: bool
-    created_at: datetime
-    updated_at: datetime
+    created_at: UtcDateTime
+    updated_at: UtcDateTime
 
 
 class MoveIn(Model):
@@ -188,7 +219,7 @@ class DoneIn(Model):
     done: bool
 
 
-class Activity(Model):
+class Activity(Authored):
     id: int
     type: ActivityType
     contact_id: int | None
@@ -196,12 +227,12 @@ class Activity(Model):
     deal_id: int | None
     deal_name: str | None
     description: str
-    occurred_at: datetime
+    occurred_at: UtcDateTime
     follow_up_date: date | None
     done: bool
     is_overdue: bool
-    created_at: datetime
-    updated_at: datetime
+    created_at: UtcDateTime
+    updated_at: UtcDateTime
 
 
 # ---------- Record pages ----------
@@ -246,6 +277,37 @@ class Board(Model):
     late_count: int
     won_this_month_count: int
     won_this_month_value: int
+
+
+# ---------- Search ----------
+
+
+class OrganizationResult(Model):
+    id: int
+    name: str
+    industry: Industry | None
+
+
+class ContactResult(Model):
+    id: int
+    name: str
+    job_title: str | None
+    organization_name: str | None
+
+
+class DealResult(Model):
+    id: int
+    name: str
+    organization_name: str
+    stage: Stage
+
+
+class SearchResults(Model):
+    """Up to 5 of each kind. A kind with no match is an empty list."""
+
+    organizations: list[OrganizationResult]
+    contacts: list[ContactResult]
+    deals: list[DealResult]
 
 
 # ---------- Settings ----------

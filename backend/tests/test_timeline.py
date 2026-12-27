@@ -34,3 +34,23 @@ def test_a_contacts_timeline_adds_their_deals(client, make):
         ("On their deal", "Their deal"),
         ("On the contact", None),
     ]
+
+
+def test_each_entry_names_who_added_it(client, make, as_person):
+    org = make.org()
+    contact = make.contact(organization_id=org["id"])
+    deal = make.deal(org, contact_id=contact["id"])
+    make.activity(
+        "Logged by the test person", deal_id=deal["id"], occurred_at="2026-12-21T09:00:00"
+    )
+    client.post(
+        f"/api/deals/{deal['id']}/move",
+        json={"stage": "qualified", "index": 0},
+        headers=as_person("sam.ortiz@acme.com"),
+    )
+    for path in (f"/api/deals/{deal['id']}", f"/api/contacts/{contact['id']}"):
+        timeline = client.get(path).json()["timeline"]
+        assert [(a["description"], a["added_by"]) for a in timeline] == [
+            ("Moved from New to Qualified", "Sam Ortiz"),
+            ("Logged by the test person", "Test"),
+        ]

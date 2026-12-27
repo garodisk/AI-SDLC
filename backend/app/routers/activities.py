@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from .. import activities
 from ..schemas import Activity, ActivityIn, ActivityUpdate, DoneIn
-from . import DB
+from . import DB, CurrentPerson
 
 router = APIRouter(prefix="/activities", tags=["activities"])
 
@@ -15,23 +15,23 @@ def list_activities(db: DB):
 
 
 @router.post("", response_model=Activity, status_code=201)
-def create_activity(data: ActivityIn, db: DB):
+def create_activity(data: ActivityIn, db: DB, person: CurrentPerson):
     with db.begin() as conn:
-        return activities.get(conn, activities.create(conn, data))
+        return activities.get(conn, activities.create(conn, data, person))
 
 
 @router.put("/{activity_id}", response_model=Activity)
-def update_activity(activity_id: int, data: ActivityUpdate, db: DB):
+def update_activity(activity_id: int, data: ActivityUpdate, db: DB, person: CurrentPerson):
     """Stage-change entries answer 409."""
     with db.begin() as conn:
-        activities.edit(conn, activity_id, data)
+        activities.edit(conn, activity_id, data, person)
         return activities.get(conn, activity_id)
 
 
 @router.post("/{activity_id}/done", response_model=Activity)
-def set_activity_done(activity_id: int, data: DoneIn, db: DB):
+def set_activity_done(activity_id: int, data: DoneIn, db: DB, person: CurrentPerson):
     with db.begin() as conn:
-        activities.set_done(conn, activity_id, data.done)
+        activities.set_done(conn, activity_id, data.done, person)
         return activities.get(conn, activity_id)
 
 

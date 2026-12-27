@@ -5,6 +5,7 @@ import type { ContactDetail } from '../../api/contacts';
 import {
   contactDetail,
   deleteImpact,
+  detailsList,
   organizationRow,
   pinToday,
   renderPagesAt,
@@ -154,6 +155,26 @@ describe('ContactPage', () => {
 
       expect(within(panel('Details')).getAllByText('—')).toHaveLength(4);
     });
+
+    it('shows who added the contact and who last changed it', async () => {
+      setup(contactDetail({ added_by: 'Dan Whitaker', changed_by: 'Maya Chen' }));
+      await openPage();
+
+      expect(detailsList()).toMatchObject({
+        'Added by': 'Dan Whitaker',
+        'Last changed by': 'Maya Chen',
+      });
+    });
+
+    it('says "Sample data" for a contact that came with the app', async () => {
+      setup(contactDetail({ added_by: null, changed_by: null }));
+      await openPage();
+
+      expect(detailsList()).toMatchObject({
+        'Added by': 'Sample data',
+        'Last changed by': 'Sample data',
+      });
+    });
   });
 
   describe('the deals', () => {
@@ -211,6 +232,18 @@ describe('ContactPage', () => {
       expect(entries[1]).toHaveTextContent('3 days ago');
     });
 
+    it('shows who added each entry, or "Sample data"', async () => {
+      const bySomeone = activity({ ...call, id: 9, added_by: 'Dan Whitaker' });
+      setup(contactDetail({ timeline: [bySomeone, stageMove] }));
+      await openPage();
+
+      const [added, sample] = within(screen.getByRole('list', { name: 'Timeline' })).getAllByRole(
+        'listitem',
+      );
+      expect(added).toHaveTextContent('Dan Whitaker');
+      expect(sample).toHaveTextContent('Sample data');
+    });
+
     it('says so when nothing has been logged yet', async () => {
       setup();
       await openPage();
@@ -247,7 +280,6 @@ describe('ContactPage', () => {
       renderPagesAt('/contacts/2');
 
       expect(screen.getByText('Loading the contact…')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       answer(contactDetail());
       expect(
         await screen.findByRole('heading', { level: 1, name: /Maya Chen/ }),
@@ -261,7 +293,6 @@ describe('ContactPage', () => {
       renderPagesAt('/contacts/2');
 
       expect(await screen.findByRole('alert')).toHaveTextContent("That contact doesn't exist.");
-      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /Contacts/ })).toHaveAttribute('href', '/contacts');
       expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     });

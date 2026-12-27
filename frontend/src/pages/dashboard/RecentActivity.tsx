@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { Activity } from '../../api/activities';
 import { ActivityIcon } from '../../components/ActivityIcon';
+import { AddedBy } from '../../components/AddedBy';
 import { EmptyState } from '../../components/EmptyState';
 import { Panel } from '../../components/Panel';
 import { relativeTime } from '../../lib/format';
@@ -29,6 +30,7 @@ export function RecentActivity({ activities }: { activities: Activity[] }) {
                 <div className="activity-text">{activity.description}</div>
                 <div className="activity-meta">
                   <ForLink activity={activity} />
+                  <AddedBy name={activity.added_by} announce />
                   <time dateTime={activity.occurred_at}>{relativeTime(activity.occurred_at)}</time>
                 </div>
               </div>

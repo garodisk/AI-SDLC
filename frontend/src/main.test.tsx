@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { SESSION_STORAGE_KEY, type StoredSession } from './lib/session';
 import { APP_ROUTES } from './test/appData';
 import { fakeApi } from './test/render';
 
@@ -12,6 +13,11 @@ describe('main', () => {
     async () => {
       document.body.innerHTML = '<div id="root"></div>';
       fakeApi(APP_ROUTES);
+      const signedIn: StoredSession = {
+        access_token: 'access-test',
+        expires_at: Date.now() / 1000 + 3600,
+      };
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(signedIn));
 
       await import('./main');
 

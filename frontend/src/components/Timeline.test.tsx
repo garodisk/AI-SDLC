@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { activity } from '../test/fixtures';
 import { failure, fakeApi, renderWithApp } from '../test/render';
+import { useTimeZone, ZONES, type Zone } from '../test/timeZone';
 import { Timeline } from './Timeline';
 
 const call = activity({
@@ -56,6 +57,87 @@ describe('Timeline', () => {
     const [callEntry, emailEntry] = screen.getAllByRole('listitem');
     expect(within(callEntry).getByText('Call')).toBeInTheDocument();
     expect(within(emailEntry).getByText('Email')).toBeInTheDocument();
+  });
+
+  describe('who added it', () => {
+    it('shows each entry\'s author, or "Sample data" when it has none', () => {
+      renderWithApp(
+        <Timeline
+          activities={[
+            activity({ id: 6, description: 'Sent the proposal', added_by: 'Maya Chen' }),
+            activity({ id: 7, description: 'Called about the budget', added_by: null }),
+          ]}
+        />,
+      );
+      const [byMaya, sample] = screen.getAllByRole('listitem');
+      expect(within(byMaya).getByText('Maya Chen')).toBeInTheDocument();
+      expect(within(sample).getByText('Sample data')).toBeInTheDocument();
+    });
+
+    it('shows who moved the stage on a stage change', () => {
+      renderWithApp(
+        <Timeline
+          activities={[
+            activity({
+              id: 8,
+              type: 'stage_change',
+              description: 'Moved from Proposal to Negotiation',
+              contact_id: null,
+              added_by: 'Dan Whitaker',
+            }),
+          ]}
+        />,
+      );
+      expect(screen.getByRole('listitem')).toHaveTextContent('Dan Whitaker');
+    });
+
+    it('tells a screen reader that it is who added the entry', () => {
+      renderWithApp(<Timeline activities={[activity({ added_by: 'Maya Chen' })]} />);
+      expect(screen.getByRole('listitem')).toHaveTextContent('Added by Maya Chen');
+    });
+
+    it('shows the author next to the time, before the follow-up', () => {
+      renderWithApp(
+        <Timeline
+          activities={[activity({ added_by: 'Maya Chen', follow_up_date: '2026-12-30' })]}
+        />,
+      );
+      const text = screen.getByRole('listitem').textContent ?? '';
+      expect(text.indexOf('Maya Chen')).toBeLessThan(text.indexOf('Follow up'));
+    });
+  });
+
+  describe('times from the API, which are in UTC', () => {
+    it('says how long ago a UTC time was, and keeps the exact time for the page', () => {
+      vi.setSystemTime(new Date('2026-12-26T15:10:00Z'));
+      renderWithApp(<Timeline activities={[activity({ occurred_at: '2026-12-26T15:05:00Z' })]} />);
+      expect(screen.getByText('5 minutes ago')).toHaveAttribute('datetime', '2026-12-26T15:05:00Z');
+    });
+
+    // 23:30 UTC on the 26th is already the 27th in Tokyo and Auckland.
+    const DELETE_DAY: Record<Zone, string> = {
+      'America/New_York': '26 December',
+      UTC: '26 December',
+      'Asia/Tokyo': '27 December',
+      'Pacific/Auckland': '27 December',
+    };
+
+    describe.each(ZONES)('in %s', (zone) => {
+      useTimeZone(zone);
+
+      it("names the day in the browser's zone when asking to delete", async () => {
+        fakeApi({});
+        renderWithApp(
+          <Timeline activities={[activity({ id: 5, occurred_at: '2026-12-26T23:30:00Z' })]} />,
+        );
+        const user = await openActions('Actions for call: Called about the budget');
+        await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+
+        expect(
+          await screen.findByText(`Delete this call from ${DELETE_DAY[zone]}?`),
+        ).toBeInTheDocument();
+      });
+    });
   });
 
   describe('deal entries', () => {
@@ -220,7 +302,7 @@ describe('Timeline', () => {
           body: {
             type: 'call',
             description: 'Called about the new budget',
-            occurred_at: '2026-12-20T09:00',
+            occurred_at: call.occurred_at,
             follow_up_date: null,
           },
         },

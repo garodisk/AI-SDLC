@@ -9,7 +9,7 @@ A company we do business with. An organization has many contacts and many deals.
 | Field | Rules |
 |---|---|
 | Name | Required, up to 120 characters. |
-| Website | Optional. Shown as a link that opens in a new tab. `https://` is added if missing. |
+| Website | Optional, up to 300 characters, counting the `https://`. Shown as a link that opens in a new tab. `https://` is added if missing. A longer one is refused with a 422 and a message that says why. |
 | Industry | Optional, chosen from a fixed list: Software, Financial services, Healthcare, Retail, Manufacturing, Logistics, Education, Media, Professional services, Other. |
 | Notes | Optional, free text. |
 

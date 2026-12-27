@@ -3,9 +3,43 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { activity } from '../test/fixtures';
 import { failure, fakeApi, renderWithApp } from '../test/render';
+import { useTimeZone, ZONES, type Zone } from '../test/timeZone';
 import { EditActivityDialog, LogActivityForm } from './LogActivityForm';
 
 const NOW = '2026-12-23T10:30:00';
+
+// The "When" field shows the browser's local time, and the API gets the instant in UTC.
+// What each zone shows for, and sends for, the times the zone tests below use.
+const IN_ZONE: Record<
+  Zone,
+  { nowInField: string; typedSent: string; savedInField: string; editedSent: string }
+> = {
+  // 10:30 UTC | typed 24 Dec 08:15 | saved 20 Dec 09:00 UTC | edited to 21 Dec 07:45
+  'America/New_York': {
+    nowInField: '2026-12-23T05:30',
+    typedSent: '2026-12-24T13:15:00.000Z',
+    savedInField: '2026-12-20T04:00',
+    editedSent: '2026-12-21T12:45:00.000Z',
+  },
+  UTC: {
+    nowInField: '2026-12-23T10:30',
+    typedSent: '2026-12-24T08:15:00.000Z',
+    savedInField: '2026-12-20T09:00',
+    editedSent: '2026-12-21T07:45:00.000Z',
+  },
+  'Asia/Tokyo': {
+    nowInField: '2026-12-23T19:30',
+    typedSent: '2026-12-23T23:15:00.000Z',
+    savedInField: '2026-12-20T18:00',
+    editedSent: '2026-12-20T22:45:00.000Z',
+  },
+  'Pacific/Auckland': {
+    nowInField: '2026-12-23T23:30',
+    typedSent: '2026-12-23T19:15:00.000Z',
+    savedInField: '2026-12-20T22:00',
+    editedSent: '2026-12-20T18:45:00.000Z',
+  },
+};
 
 const description = () => screen.getByLabelText(/Description/);
 const when = () => screen.getByLabelText(/When/);
@@ -62,7 +96,7 @@ describe('LogActivityForm', () => {
         body: {
           type: 'call',
           description: 'Agreed the budget',
-          occurred_at: '2026-12-23T10:30',
+          occurred_at: new Date(NOW).toISOString(),
           follow_up_date: '2026-12-30',
           contact_id: 3,
           deal_id: null,
@@ -95,7 +129,9 @@ describe('LogActivityForm', () => {
     await user.click(logButton());
 
     await screen.findByText('Note logged');
-    expect(calls[0].body).toMatchObject({ occurred_at: '2026-12-23T10:41' });
+    expect(calls[0].body).toMatchObject({
+      occurred_at: new Date('2026-12-23T10:41:00').toISOString(),
+    });
   });
 
   it('keeps "When" at the time the user chose', async () => {
@@ -107,7 +143,9 @@ describe('LogActivityForm', () => {
     await user.click(logButton());
 
     await screen.findByText('Note logged');
-    expect(calls[0].body).toMatchObject({ occurred_at: '2026-12-24T08:15' });
+    expect(calls[0].body).toMatchObject({
+      occurred_at: new Date('2026-12-24T08:15').toISOString(),
+    });
   });
 
   it('keeps an untouched "When" up with the clock, and leaves a chosen one alone', async () => {
@@ -119,6 +157,33 @@ describe('LogActivityForm', () => {
     await user.type(when(), '2026-12-24T08:15');
     act(() => vi.advanceTimersByTime(60_000));
     expect(when()).toHaveValue('2026-12-24T08:15');
+  });
+
+  describe.each(ZONES)('in %s', (zone) => {
+    useTimeZone(zone);
+    beforeEach(() => vi.setSystemTime(new Date('2026-12-23T10:30:00Z')));
+    const expected = IN_ZONE[zone];
+
+    it('shows now in local time, and logs it as the UTC instant', async () => {
+      const { user, calls } = setup();
+      expect(when()).toHaveValue(expected.nowInField);
+      await user.type(description(), 'Left a voicemail');
+      await user.click(logButton());
+
+      await screen.findByText('Note logged');
+      expect(calls[0].body).toMatchObject({ occurred_at: '2026-12-23T10:30:00.000Z' });
+    });
+
+    it('logs a time typed in local time as the UTC instant', async () => {
+      const { user, calls } = setup();
+      await user.type(description(), 'Planned call');
+      await user.clear(when());
+      await user.type(when(), '2026-12-24T08:15');
+      await user.click(logButton());
+
+      await screen.findByText('Note logged');
+      expect(calls[0].body).toMatchObject({ occurred_at: expected.typedSent });
+    });
   });
 
   describe('when something is wrong', () => {
@@ -196,6 +261,7 @@ describe('EditActivityDialog', () => {
     occurred_at: '2026-12-20T09:00:00',
     follow_up_date: '2026-12-30',
   });
+  const savedInUtc = { ...saved, occurred_at: '2026-12-20T09:00:30Z' };
 
   function setup(item = saved) {
     const calls = fakeApi({
@@ -230,7 +296,7 @@ describe('EditActivityDialog', () => {
         body: {
           type: 'email',
           description: 'Called about the budget',
-          occurred_at: '2026-12-20T09:00',
+          occurred_at: '2026-12-20T09:00:00',
           follow_up_date: null,
         },
       },
@@ -243,6 +309,34 @@ describe('EditActivityDialog', () => {
 
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].body).toMatchObject({ follow_up_date: '2026-12-30' });
+  });
+
+  describe.each(ZONES)('in %s', (zone) => {
+    useTimeZone(zone);
+    const expected = IN_ZONE[zone];
+
+    it('shows the saved UTC time in local time', () => {
+      setup(savedInUtc);
+      expect(screen.getByLabelText(/When/)).toHaveValue(expected.savedInField);
+    });
+
+    it('sends a changed time as the UTC instant', async () => {
+      const { user, calls } = setup(savedInUtc);
+      await user.clear(screen.getByLabelText(/When/));
+      await user.type(screen.getByLabelText(/When/), '2026-12-21T07:45');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(calls).toHaveLength(1));
+      expect(calls[0].body).toMatchObject({ occurred_at: expected.editedSent });
+    });
+
+    it('sends the saved instant back as it was when the time is not touched', async () => {
+      const { user, calls } = setup(savedInUtc);
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(calls).toHaveLength(1));
+      expect(calls[0].body).toMatchObject({ occurred_at: '2026-12-20T09:00:30Z' });
+    });
   });
 
   it('offers a stage change entry as a note, since only those types can be logged', () => {

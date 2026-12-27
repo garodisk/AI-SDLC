@@ -88,6 +88,26 @@ describe('DealPage', () => {
       Probability: '50%',
       'Expected revenue': '$24,250',
       'Expected close': '31 Jan 2027',
+      'Added by': 'Sample data',
+      'Last changed by': 'Sample data',
+    });
+  });
+
+  it('shows who added the deal and who last changed it', async () => {
+    setup({ deal: { ...renewal, added_by: 'Maya Chen', changed_by: 'Dan Whitaker' } });
+    await showDeal();
+    expect(details()).toMatchObject({
+      'Added by': 'Maya Chen',
+      'Last changed by': 'Dan Whitaker',
+    });
+  });
+
+  it('shows a sample deal that a person has since changed', async () => {
+    setup({ deal: { ...renewal, added_by: null, changed_by: 'Maya Chen' } });
+    await showDeal();
+    expect(details()).toMatchObject({
+      'Added by': 'Sample data',
+      'Last changed by': 'Maya Chen',
     });
   });
 
@@ -207,6 +227,21 @@ describe('DealPage', () => {
       expect(within(timeline).getByText('Yesterday')).toBeInTheDocument();
       expect(within(timeline).getByText('Sent the revised quote')).toBeInTheDocument();
       expect(within(timeline).getByText('30 minutes ago')).toBeInTheDocument();
+    });
+
+    it('shows who added each entry, including who moved the stage', async () => {
+      setup({
+        timeline: [
+          { ...note, added_by: 'Maya Chen' },
+          { ...stageChange, added_by: 'Dan Whitaker' },
+        ],
+      });
+      await showDeal();
+      const [noteEntry, stageEntry] = within(
+        screen.getByRole('list', { name: 'Timeline' }),
+      ).getAllByRole('listitem');
+      expect(noteEntry).toHaveTextContent('Maya Chen');
+      expect(stageEntry).toHaveTextContent('Dan Whitaker');
     });
 
     it('says when nothing has been logged', async () => {
@@ -363,7 +398,6 @@ describe('DealPage', () => {
         routes: { 'GET /api/deals/99': () => failure(404, "That deal doesn't exist.") },
       });
       expect(await screen.findByRole('alert')).toHaveTextContent("That deal doesn't exist.");
-      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
 
@@ -378,7 +412,6 @@ describe('DealPage', () => {
         routes: { 'GET /api/deals/3': () => new Promise((resolve) => (answer = resolve)) },
       });
       expect(await screen.findByText('Loading the deal…')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
 
       answer({ ...renewal, timeline: [] });

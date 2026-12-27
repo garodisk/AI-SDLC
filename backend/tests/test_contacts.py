@@ -61,3 +61,21 @@ def test_page_shows_their_deals(client, make):
     page = client.get(f"/api/contacts/{contact['id']}").json()
     assert [d["name"] for d in page["deals"]] == ["Their deal"]
     assert page["timeline"] == []
+
+
+def test_the_list_and_the_page_name_who_added_and_last_changed_them(client, make, as_person):
+    contact = make.contact()
+    client.put(
+        f"/api/contacts/{contact['id']}",
+        json={"name": "Maya Chen", "status": "qualified"},
+        headers=as_person("sam.ortiz@acme.com"),
+    )
+    listed = client.get("/api/contacts?status=qualified").json()[0]
+    page = client.get(f"/api/contacts/{contact['id']}").json()
+    for record in (listed, page):
+        assert (record["added_by"], record["changed_by"]) == ("Test", "Sam Ortiz")
+
+
+def test_a_phone_number_must_fit_its_column(client):
+    assert client.post("/api/contacts", json={"name": "A", "phone": "1" * 60}).status_code == 201
+    assert client.post("/api/contacts", json={"name": "A", "phone": "1" * 61}).status_code == 422

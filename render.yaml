@@ -1,0 +1,37 @@
+# One web service on Render's free plan. FastAPI serves the built frontend and the API, and the
+# migrations run when it starts. Render reads this file when you create the service from the repo
+# (New, then Blueprint).
+#
+# This file holds no values. The three settings are named here and entered by hand in Render, so
+# nothing secret is in git. It never sets ACCOUNTABLE_TEST_MODE, and the app refuses to start in
+# test mode on Render anyway.
+#
+# It has not run on Render yet. README.md lists what the first deploy will prove.
+#
+# Python 3.12 comes from .python-version. Render's docs say it adds uv when uv.lock is in the
+# root, and the build installs uv itself if it is missing.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # Can't be changed after the service is created. Use the one nearest your Supabase project:
+    # oregon, ohio, virginia, frankfurt or singapore.
+    region: virginia
+    # --include=dev because the frontend build needs Vite and tsc.
+    buildCommand: >-
+      (command -v uv >/dev/null 2>&1 || pip install uv) &&
+      uv sync --locked --no-dev &&
+      npm ci --include=dev &&
+      npm run build -w frontend
+    startCommand: uvicorn backend.app.main:create_app --factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    # Deploy each push to the branch only once its GitHub checks pass.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

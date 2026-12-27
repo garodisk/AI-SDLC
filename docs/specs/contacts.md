@@ -10,7 +10,7 @@ A person we deal with. A lead is a contact with the Lead status, so there's no s
 |---|---|
 | Name | Required, up to 120 characters. |
 | Email | Optional. Must look like an email address. |
-| Phone | Optional, free text. |
+| Phone | Optional, free text, up to 60 characters. A longer one is refused with a 422 and a message that says why. |
 | Job title | Optional. |
 | Organization | Optional. |
 | Status | Required: Lead, Qualified or Customer. New contacts start as Lead. |

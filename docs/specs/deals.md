@@ -12,7 +12,7 @@ A potential sale.
 | Organization | Required. |
 | Main contact | Optional, but a newly chosen contact must be a contact of the deal's organization. |
 | Stage | Required: New, Qualified, Proposal, Negotiation, Won or Lost. |
-| Value | Required, a whole number of US dollars, 0 or more. |
+| Value | Required, a whole number of US dollars, from 0 to 2,147,483,647. A larger value is refused with a 422 and a message that says why. |
 | Probability of close | A whole percentage from 0 to 100. Set from the stage unless set by hand (see below). |
 | Close date | Required. The expected close date while the deal is open, the actual close date once it's Won or Lost. |
 | Position | The card's place in its stage's column on the pipeline. Not shown in forms. |

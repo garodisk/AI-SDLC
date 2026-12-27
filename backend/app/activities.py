@@ -4,7 +4,8 @@ from datetime import date
 
 from sqlalchemy import Connection, Row, delete, or_, select, update
 
-from . import clock, db, errors
+from . import clock, db, errors, people
+from .auth import Person
 from .db import activities, contacts, deals
 from .schemas import ActivityIn, ActivityUpdate
 
@@ -12,14 +13,17 @@ NEWEST_FIRST = (activities.c.occurred_at.desc(), activities.c.id.desc())
 
 
 def _select():
-    return select(
+    return people.with_authors(
+        select(
+            activities,
+            contacts.c.name.label("contact_name"),
+            deals.c.name.label("deal_name"),
+        ).select_from(
+            activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id).outerjoin(
+                deals, activities.c.deal_id == deals.c.id
+            )
+        ),
         activities,
-        contacts.c.name.label("contact_name"),
-        deals.c.name.label("deal_name"),
-    ).select_from(
-        activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id).outerjoin(
-            deals, activities.c.deal_id == deals.c.id
-        )
     )
 
 
@@ -29,6 +33,7 @@ def is_overdue(follow_up_date: date | None, done: bool, today: date | None = Non
 
 def _to_dict(row: Row) -> dict:
     activity = dict(row._mapping)
+    activity.update(people.author_names(activity))
     activity["is_overdue"] = is_overdue(activity["follow_up_date"], activity["done"])
     return activity
 
@@ -88,7 +93,7 @@ def _logged(conn: Connection, activity_id: int) -> Row:
     return row
 
 
-def create(conn: Connection, data: ActivityIn) -> int:
+def create(conn: Connection, data: ActivityIn, person: Person | None) -> int:
     if data.contact_id is not None:
         parent = conn.execute(select(contacts.c.id).where(contacts.c.id == data.contact_id)).first()
         if parent is None:
@@ -104,9 +109,10 @@ def create(conn: Connection, data: ActivityIn) -> int:
             contact_id=data.contact_id,
             deal_id=data.deal_id,
             description=data.description,
-            occurred_at=(data.occurred_at or now).replace(microsecond=0, tzinfo=None),
+            occurred_at=clock.as_stored(data.occurred_at or now),
             follow_up_date=data.follow_up_date,
             done=False,
+            **people.stamp_created(person),
             created_at=now,
             updated_at=now,
         )
@@ -114,7 +120,7 @@ def create(conn: Connection, data: ActivityIn) -> int:
     return db.inserted_id(result)
 
 
-def edit(conn: Connection, activity_id: int, data: ActivityUpdate) -> None:
+def edit(conn: Connection, activity_id: int, data: ActivityUpdate, person: Person | None) -> None:
     old = _logged(conn, activity_id)
     conn.execute(
         update(activities)
@@ -122,22 +128,23 @@ def edit(conn: Connection, activity_id: int, data: ActivityUpdate) -> None:
         .values(
             type=data.type,
             description=data.description,
-            occurred_at=data.occurred_at.replace(microsecond=0, tzinfo=None),
+            occurred_at=clock.as_stored(data.occurred_at),
             follow_up_date=data.follow_up_date,
             done=old.done if data.follow_up_date is not None else False,
+            **people.stamp_updated(person),
             updated_at=clock.now(),
         )
     )
 
 
-def set_done(conn: Connection, activity_id: int, done: bool) -> None:
+def set_done(conn: Connection, activity_id: int, done: bool, person: Person | None) -> None:
     row = _raw(conn, activity_id)
     if row.follow_up_date is None:
         raise errors.Invalid("Only an activity with a follow-up date can be marked done.")
     conn.execute(
         update(activities)
         .where(activities.c.id == activity_id)
-        .values(done=done, updated_at=clock.now())
+        .values(done=done, **people.stamp_updated(person), updated_at=clock.now())
     )
 
 

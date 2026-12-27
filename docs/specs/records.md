@@ -2,7 +2,7 @@
 
 Part of the [Accountable spec](../spec.md).
 
-All records have an id and the times they were created and last updated. Dates are calendar dates in the server's time zone, which is UTC on Render, and times are shown in the time zone of the person's browser.
+All records have an id and the times they were created and last updated. Dates are calendar dates in the server's time zone, which is UTC on Render, and times are shown in the time zone of the person's browser. Every stored time is UTC. The API sends `created_at`, `updated_at` and `occurred_at` as ISO 8601 times in UTC with a `Z`, and accepts `occurred_at` with an offset or without one, where no offset counts as UTC. The browser converts the times it sends and shows, so the "When" field of an activity is in its local time. A calendar date, such as a close date or a follow-up date, has no time or zone, and "today", for late deals and overdue follow-ups, is the server's date.
 
 ## Who added and changed a record
 

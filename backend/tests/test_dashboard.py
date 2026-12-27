@@ -1,11 +1,15 @@
 """Dashboard figures on hand-built data with known answers. Today is 23 Dec 2026."""
 
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
+from typing import cast
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import Connection, update
 
+from backend.app import dashboard
 from backend.app.db import deals
+from backend.app.schemas import Headline, StageFigures
 
 
 @pytest.fixture
@@ -131,3 +135,94 @@ def test_winning_a_deal_shows_on_the_dashboard(client, data):
     headline = client.get("/api/dashboard").json()["headline"]
     assert headline["revenue_this_month"] == 30000
     assert headline["win_rate"] == 0.8
+
+
+def test_follow_ups_and_recent_activity_name_who_added_each(client, make, as_person):
+    contact = make.contact()
+    activity = {"contact_id": contact["id"], "follow_up_date": "2026-12-24"}
+    client.post(
+        "/api/activities",
+        json={"type": "call", "description": "Sam's call", **activity},
+        headers=as_person("sam.ortiz@acme.com"),
+    )
+    make.activity("Test's note", type="note", contact_id=contact["id"])
+
+    dashboard = client.get("/api/dashboard").json()
+    assert [(a["description"], a["added_by"]) for a in dashboard["follow_ups"]] == [
+        ("Sam's call", "Sam Ortiz")
+    ]
+    assert {(a["description"], a["added_by"]) for a in dashboard["recent_activity"]} == {
+        ("Sam's call", "Sam Ortiz"),
+        ("Test's note", "Test"),
+    }
+
+
+def test_stages_with_no_deals_sit_next_to_stages_with_some(client, make):
+    org = make.org()
+    make.deal(org, "N", stage="new", value=20000)
+    make.deal(org, "P", stage="proposal", value=10000, probability=60)
+    data = client.get("/api/dashboard").json()
+    assert [(s["stage"], s["count"], s["expected_revenue"]) for s in data["by_stage"]] == [
+        ("new", 1, 2000),
+        ("qualified", 0, 0),
+        ("proposal", 1, 6000),
+        ("negotiation", 0, 0),
+    ]
+    assert data["headline"]["expected_revenue"] == 8000
+    assert all(isinstance(s["expected_revenue"], float) for s in data["by_stage"])
+    assert isinstance(data["headline"]["expected_revenue"], float)
+
+
+class Rows(list):
+    def all(self):
+        return list(self)
+
+
+class RowsOnly:
+    """Stands in for a connection that answers every query with the same rows."""
+
+    def __init__(self, rows):
+        self.rows = rows
+
+    def execute(self, _statement):
+        return Rows(self.rows)
+
+
+def answering_with(rows) -> Connection:
+    return cast(Connection, RowsOnly(rows))
+
+
+def test_figures_from_postgres_come_out_as_plain_numbers():
+    """Postgres sums to numeric, which arrives as a Decimal, and a stage with no deals has no row.
+    SQLite never returns a Decimal, so the rows here are made by hand."""
+    rows = [
+        ("new", 2, 30000, Decimal(120000)),
+        ("proposal", 1, 12000, Decimal(720000)),
+    ]
+    by_stage = dashboard._open_stage_figures(answering_with(rows))
+    assert [s["stage"] for s in by_stage] == ["new", "qualified", "proposal", "negotiation"]
+    assert [s["expected_revenue"] for s in by_stage] == [1200.0, 0.0, 7200.0, 0.0]
+    assert all(type(s["expected_revenue"]) is float for s in by_stage)
+    assert all(type(s["count"]) is int and type(s["value"]) is int for s in by_stage)
+
+    months = dashboard._monthly_figures(answering_with([]), date(2026, 12, 23))
+    headline = dashboard._headline(months, by_stage, late_count=0)
+    assert headline["expected_revenue"] == 8400.0
+    assert type(headline["expected_revenue"]) is float
+    for figures in by_stage:
+        assert StageFigures.model_validate(figures).model_dump_json()
+    assert Headline.model_validate(headline).model_dump_json()
+
+
+def test_monthly_figures_from_postgres_come_out_as_plain_numbers():
+    """`extract` and the sums can arrive as Decimals."""
+    rows = [
+        (Decimal(2026), Decimal(12), "won", 2, Decimal(14000)),
+        (Decimal(2026), Decimal(11), "lost", Decimal(1), Decimal(3000)),
+    ]
+    months = dashboard._monthly_figures(answering_with(rows), date(2026, 12, 23))
+    assert months[-1] == {"month": "2026-12", "revenue": 14000, "won_count": 2, "lost_count": 0}
+    assert months[-2] == {"month": "2026-11", "revenue": 0, "won_count": 0, "lost_count": 1}
+    assert all(
+        type(value) is int for month in months for key, value in month.items() if key != "month"
+    )

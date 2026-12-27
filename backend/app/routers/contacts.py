@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from .. import contacts
 from ..schemas import Contact, ContactDetail, ContactIn, DeleteImpact, Status
-from . import DB
+from . import DB, CurrentPerson
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
 
@@ -14,9 +14,9 @@ def list_contacts(db: DB, status: Status | None = None):
 
 
 @router.post("", response_model=ContactDetail, status_code=201)
-def create_contact(data: ContactIn, db: DB):
+def create_contact(data: ContactIn, db: DB, person: CurrentPerson):
     with db.begin() as conn:
-        return contacts.detail(conn, contacts.create(conn, data))
+        return contacts.detail(conn, contacts.create(conn, data, person))
 
 
 @router.get("/{contact_id}", response_model=ContactDetail)
@@ -26,9 +26,9 @@ def get_contact(contact_id: int, db: DB):
 
 
 @router.put("/{contact_id}", response_model=ContactDetail)
-def update_contact(contact_id: int, data: ContactIn, db: DB):
+def update_contact(contact_id: int, data: ContactIn, db: DB, person: CurrentPerson):
     with db.begin() as conn:
-        contacts.edit(conn, contact_id, data)
+        contacts.edit(conn, contact_id, data, person)
         return contacts.detail(conn, contact_id)
 
 

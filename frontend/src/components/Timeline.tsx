@@ -6,6 +6,7 @@ import { useDeleteActivity, useSetDone, type Activity } from '../api/activities'
 import { dayAndMonth, isoDate, relativeTime, shortDate } from '../lib/format';
 import { ACTIVITY_TYPES } from '../lib/stages';
 import { ActivityIcon } from './ActivityIcon';
+import { AddedBy } from './AddedBy';
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 import { EditActivityDialog } from './LogActivityForm';
 import { useToast } from './Toaster';
@@ -68,6 +69,7 @@ export function Timeline({
                     <Link to={`/deals/${activity.deal_id}`}>{activity.deal_name}</Link>
                   )}
                   <time dateTime={activity.occurred_at}>{relativeTime(activity.occurred_at)}</time>
+                  <AddedBy name={activity.added_by} announce />
                   {activity.follow_up_date && (
                     <span className={`follow-up${overdue ? ' overdue' : ''}`}>
                       <DoneCheck

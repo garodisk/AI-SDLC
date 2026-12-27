@@ -2,7 +2,8 @@
 
 from sqlalchemy import Connection, Row, delete, func, select, update
 
-from . import clock, contacts, db, deals, errors, stages
+from . import clock, contacts, db, deals, errors, people, stages
+from .auth import Person
 from .db import activities, organizations
 from .db import contacts as contacts_table
 from .db import deals as deals_table
@@ -28,13 +29,22 @@ def rows(conn: Connection) -> list[dict]:
         .where(_open_deals_of_row())
         .scalar_subquery()
     )
-    query = select(
+    query = people.with_authors(
+        select(
+            organizations,
+            contact_count.label("contact_count"),
+            open_deal_count.label("open_deal_count"),
+            open_value.label("open_value"),
+        ),
         organizations,
-        contact_count.label("contact_count"),
-        open_deal_count.label("open_deal_count"),
-        open_value.label("open_value"),
     ).order_by(func.lower(organizations.c.name), organizations.c.id)
-    return [dict(row._mapping) for row in conn.execute(query)]
+    return [_to_dict(row) for row in conn.execute(query)]
+
+
+def _to_dict(row: Row) -> dict:
+    organization = dict(row._mapping)
+    organization.update(people.author_names(organization))
+    return organization
 
 
 def _raw(conn: Connection, organization_id: int) -> Row:
@@ -44,9 +54,19 @@ def _raw(conn: Connection, organization_id: int) -> Row:
     return row
 
 
+def get(conn: Connection, organization_id: int) -> dict:
+    query = people.with_authors(select(organizations), organizations).where(
+        organizations.c.id == organization_id
+    )
+    row = conn.execute(query).first()
+    if row is None:
+        raise errors.NotFound("That organization doesn't exist.")
+    return _to_dict(row)
+
+
 def detail(conn: Connection, organization_id: int) -> dict:
     return {
-        **dict(_raw(conn, organization_id)._mapping),
+        **get(conn, organization_id),
         "contacts": contacts.rows(conn, contacts_table.c.organization_id == organization_id),
         "deals": deals.open_first(conn, deals_table.c.organization_id == organization_id),
     }
@@ -61,20 +81,24 @@ def _values(data: OrganizationIn) -> dict:
     }
 
 
-def create(conn: Connection, data: OrganizationIn) -> int:
+def create(conn: Connection, data: OrganizationIn, person: Person | None) -> int:
     now = clock.now()
     result = conn.execute(
-        organizations.insert().values(**_values(data), created_at=now, updated_at=now)
+        organizations.insert().values(
+            **_values(data), **people.stamp_created(person), created_at=now, updated_at=now
+        )
     )
     return db.inserted_id(result)
 
 
-def edit(conn: Connection, organization_id: int, data: OrganizationIn) -> None:
+def edit(
+    conn: Connection, organization_id: int, data: OrganizationIn, person: Person | None
+) -> None:
     _raw(conn, organization_id)
     conn.execute(
         update(organizations)
         .where(organizations.c.id == organization_id)
-        .values(**_values(data), updated_at=clock.now())
+        .values(**_values(data), **people.stamp_updated(person), updated_at=clock.now())
     )
 
 

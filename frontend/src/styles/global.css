@@ -63,6 +63,11 @@ textarea::placeholder {
 
 /* ---------- App shell ---------- */
 .app {
+  /* The top bar, and the space under it, push every page down. Anything sized to the
+     window's height leaves this room (the tables and the pipeline board). */
+  --top-bar-height: 40px;
+  --top-bar-gap: 24px;
+  --top-bar-space: calc(var(--top-bar-height) + var(--top-bar-gap));
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
   min-height: 100vh;
@@ -284,23 +289,6 @@ textarea::placeholder {
   background: var(--raspberry-tint);
 }
 
-.theme-toggle {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 38px;
-  height: 38px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--panel);
-  color: var(--ink);
-  box-shadow: var(--shadow);
-  cursor: pointer;
-}
-.theme-toggle:hover {
-  background: var(--row-hover);
-}
-
 /* ---------- Panels ---------- */
 .grid {
   display: grid;
@@ -423,7 +411,7 @@ textarea::placeholder {
   overflow: hidden;
 }
 .table-scroll {
-  max-height: calc(100vh - 220px);
+  max-height: calc(100vh - 220px - var(--top-bar-space));
   overflow-y: auto;
 }
 table.data {

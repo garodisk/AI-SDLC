@@ -7,6 +7,7 @@ import {
   contactDetail,
   contactRow,
   deleteImpact,
+  detailsList,
   organizationDetail,
   organizationRow,
   pinToday,
@@ -128,6 +129,26 @@ describe('OrganizationPage', () => {
       await openPage();
 
       expect(within(panel('Details')).getAllByText('—')).toHaveLength(3);
+    });
+
+    it('shows who added the organization and who last changed it', async () => {
+      setup(organizationDetail({ added_by: 'Maya Chen', changed_by: 'Dan Whitaker' }));
+      await openPage();
+
+      expect(detailsList()).toMatchObject({
+        'Added by': 'Maya Chen',
+        'Last changed by': 'Dan Whitaker',
+      });
+    });
+
+    it('says "Sample data" for an organization that came with the app', async () => {
+      setup(organizationDetail({ added_by: null, changed_by: null }));
+      await openPage();
+
+      expect(detailsList()).toMatchObject({
+        'Added by': 'Sample data',
+        'Last changed by': 'Sample data',
+      });
     });
   });
 
@@ -275,7 +296,6 @@ describe('OrganizationPage', () => {
       renderPagesAt('/organizations/1');
 
       expect(screen.getByText('Loading the organization…')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       answer(organizationDetail());
       expect(
         await screen.findByRole('heading', { level: 1, name: 'Northwind Labs' }),
@@ -295,7 +315,6 @@ describe('OrganizationPage', () => {
         'href',
         '/organizations',
       );
-      expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     });
   });

@@ -1,5 +1,7 @@
-// A small fetch wrapper for the JSON API. Errors carry the server's `detail` message.
+// A small fetch wrapper for the JSON API. It sends the session's token, and errors carry the
+// server's `detail` message.
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { endSession, getAccessToken, renewIfDue } from '../lib/session';
 import type { components } from './schema';
 
 export type Schemas = components['schemas'];
@@ -13,15 +15,27 @@ export class ApiError extends Error {
   }
 }
 
+function requestHeaders(hasBody: boolean): Record<string, string> | undefined {
+  const token = getAccessToken();
+  const headers = {
+    ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+  return Object.keys(headers).length > 0 ? headers : undefined;
+}
+
 export async function api<T>(
   path: string,
   options: { method?: string; body?: unknown } = {},
 ): Promise<T> {
+  const renewal = renewIfDue();
+  if (renewal) await renewal; // only when the token is about to run out, so most requests go at once
+  const headers = requestHeaders(options.body !== undefined);
   let response: Response;
   try {
     response = await fetch(path, {
       method: options.method ?? 'GET',
-      headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
@@ -33,6 +47,7 @@ export async function api<T>(
   if (response.status === 204) return undefined as T;
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
+    if (response.status === 401) endSession(); // the session has ended: the sign-in screen shows
     const detail =
       typeof payload?.detail === 'string' ? payload.detail : 'Something went wrong. Try again.';
     throw new ApiError(detail, response.status);
@@ -48,6 +63,7 @@ export const KEYS = {
   pipeline: ['pipeline'],
   dashboard: ['dashboard'],
   settings: ['settings'],
+  me: ['me'],
   deleteImpact: ['delete-impact'],
 } as const satisfies Record<string, QueryKey>;
 

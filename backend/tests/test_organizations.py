@@ -73,3 +73,36 @@ def test_missing_id_is_404(client):
         assert response.status_code == 404
         assert response.json()["detail"] == "That organization doesn't exist."
     assert client.put("/api/organizations/999", json={"name": "A"}).status_code == 404
+
+
+def test_the_list_and_the_page_name_who_added_and_last_changed_it(client, make, as_person):
+    org = make.org()
+    client.put(
+        f"/api/organizations/{org['id']}",
+        json={"name": "Renamed"},
+        headers=as_person("maya.chen@acme.com"),
+    )
+    listed = client.get("/api/organizations").json()[0]
+    page = client.get(f"/api/organizations/{org['id']}").json()
+    for record in (listed, page):
+        assert (record["added_by"], record["changed_by"]) == ("Test", "Maya Chen")
+
+
+def test_what_the_page_lists_names_its_authors_too(client, make):
+    org = make.org()
+    make.contact(organization_id=org["id"])
+    make.deal(org)
+    page = client.get(f"/api/organizations/{org['id']}").json()
+    for record in (*page["contacts"], *page["deals"]):
+        assert (record["added_by"], record["changed_by"]) == ("Test", "Test")
+
+
+def test_a_website_must_fit_its_column_with_the_scheme_added(client):
+    def post(website):
+        return client.post("/api/organizations", json={"name": "A", "website": website})
+
+    assert post("a" * 292).status_code == 201  # "https://" + 292 is the 300 the column holds
+    assert post("a" * 293).status_code == 422
+    assert post("https://" + "a" * 292).status_code == 201
+    assert post("https://" + "a" * 293).status_code == 422
+    assert "Website" in post("a" * 293).json()["detail"]

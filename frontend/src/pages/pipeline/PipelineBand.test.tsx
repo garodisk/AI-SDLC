@@ -56,12 +56,13 @@ describe('PipelineBand', () => {
     expect(screen.queryByTestId('open-value')).not.toBeInTheDocument();
   });
 
-  it('has the dark-mode toggle beside New deal, so every page has one', () => {
+  it('has no dark-mode toggle: the theme is in the user menu', () => {
     renderBand(undefined);
     const names = screen
       .getAllByRole('button')
       .map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim());
-    expect(names).toEqual(['New deal', 'Dark mode']);
+    expect(names).toEqual(['New deal']);
+    expect(screen.queryByRole('button', { name: 'Dark mode' })).not.toBeInTheDocument();
   });
 
   it('asks for a new deal', async () => {

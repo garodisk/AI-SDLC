@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useEditActivity, useLogActivity, type Activity, type LoggedType } from '../api/activities';
-import { isoDateTimeLocal } from '../lib/format';
+import { isoDateTimeLocal, toDate } from '../lib/format';
 import { ACTIVITY_TYPES } from '../lib/stages';
 import { ACTIVITY_ICONS } from './ActivityIcon';
 import { Field } from './fields/Field';
@@ -83,11 +83,13 @@ export function LogActivityForm({ contactId, dealId }: { contactId?: number; dea
   });
 
   const submit = handleSubmit(async (values) => {
+    // The field holds the browser's local time, and the API wants the instant, in UTC.
+    const happenedAt = whenTouched() ? new Date(values.occurred_at) : new Date();
     try {
       await log.mutateAsync({
         type: values.type,
         description: values.description,
-        occurred_at: whenTouched() ? values.occurred_at : isoDateTimeLocal(new Date()),
+        occurred_at: happenedAt.toISOString(),
         follow_up_date: values.follow_up_date || null,
         contact_id: contactId ?? null,
         deal_id: dealId ?? null,
@@ -141,13 +143,13 @@ export function EditActivityDialog({
     register,
     handleSubmit,
     control,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
       type: activity.type === 'stage_change' ? 'note' : activity.type,
       description: activity.description,
-      occurred_at: activity.occurred_at.slice(0, 16),
+      occurred_at: isoDateTimeLocal(toDate(activity.occurred_at)),
       follow_up_date: activity.follow_up_date ?? '',
     },
   });
@@ -156,7 +158,14 @@ export function EditActivityDialog({
     try {
       await edit.mutateAsync({
         id: activity.id,
-        data: { ...values, follow_up_date: values.follow_up_date || null },
+        data: {
+          ...values,
+          // An untouched time keeps the saved instant, which the minute-long field can't hold exactly.
+          occurred_at: dirtyFields.occurred_at
+            ? new Date(values.occurred_at).toISOString()
+            : activity.occurred_at,
+          follow_up_date: values.follow_up_date || null,
+        },
       });
     } catch {
       return; // The dialog shows the server's message from `edit.error`.

@@ -130,3 +130,23 @@ def test_list_is_soonest_close_date_first(client, make):
     make.deal(org, "Later", close_date="2027-03-01")
     make.deal(org, "Sooner", close_date="2027-01-05")
     assert [d["name"] for d in client.get("/api/deals").json()] == ["Sooner", "Later"]
+
+
+def test_the_lists_and_the_page_name_who_added_and_last_changed_the_deal(client, make, as_person):
+    deal = make.deal(make.org())
+    client.post(
+        f"/api/deals/{deal['id']}/move",
+        json={"stage": "qualified", "index": 0},
+        headers=as_person("sam.ortiz@acme.com"),
+    )
+    listed = client.get("/api/deals").json()[0]
+    page = client.get(f"/api/deals/{deal['id']}").json()
+    for record in (listed, page):
+        assert (record["added_by"], record["changed_by"]) == ("Test", "Sam Ortiz")
+
+
+def test_a_value_must_fit_its_column(client, make):
+    org = make.org()
+    body = {"name": "A", "organization_id": org["id"], "close_date": "2027-01-01"}
+    assert client.post("/api/deals", json={**body, "value": 2_147_483_647}).status_code == 201
+    assert client.post("/api/deals", json={**body, "value": 2_147_483_648}).status_code == 422

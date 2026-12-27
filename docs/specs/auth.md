@@ -31,6 +31,7 @@ When nobody is signed in, it shows at whatever address was asked for, in place o
 
 - When someone signs in, Supabase gives the browser a session. The browser keeps it, so a refresh, or closing and reopening Chrome, doesn't sign them out. It sends the session's access token with every API request, and renews the session before the token runs out.
 - The session ends when the person chooses **Sign out** in the user menu, or when it can't be renewed, for example because they were removed in Supabase. Then the sign-in screen shows.
+- If a renewal fails only because the sign-in service can't be reached (no connection, or Supabase answers 429 or a server error), the person stays signed in while their token still works, and the browser tries again every 30 seconds. Once the token has run out, the session ends. A renewal that Supabase refuses ends it at once.
 - Signing out ends the session in that browser only. It also clears every record the app held in the browser, so the next person to sign in there sees none of them.
 - If the API answers 401 to a signed-in person, the app treats it as a session that has ended. After they sign in again they come back to the page they were on.
 
@@ -39,6 +40,7 @@ When nobody is signed in, it shows at whatever address was asked for, in place o
 - Every API route needs a valid access token in an `Authorization: Bearer` header, except `GET /api/health` and `GET /api/config`, which show no records, and `POST /api/test-sign-in`, which exists only in test mode. Without a valid token a route does nothing and answers 401 with `{ "detail": "Sign in to continue." }`.
 - The interactive API documentation and the OpenAPI description aren't served in Supabase mode, so they aren't an open route either.
 - The backend checks the token on every request: its signature, against the signing keys Supabase publishes for the project (fetched from `SUPABASE_URL` and kept for a while, not fetched on every request), its expiry, its issuer and its audience.
+- If the signing keys can't be fetched and none were kept from an earlier fetch, the backend answers 503 with `{ "detail": "Couldn't check your sign-in just now. Try again in a moment." }` and not 401, so a break in the network doesn't sign everyone out. After a failed fetch it goes on with the keys it kept, if it has any.
 - The backend takes who is signed in from the token and from nowhere else, not from the body, the address or any other header. A request can't say who it's from.
 - Removing someone in Supabase doesn't cancel a token already given out. It stops working when it runs out, up to an hour later by Supabase's default.
 

@@ -25,6 +25,52 @@ for (const width of [1280, 1440]) {
   });
 }
 
+// Pages that don't exist and records that don't exist keep the top bar too.
+const MISSING = ['/invoices', '/deals/99999', '/contacts/99999', '/organizations/99999'];
+
+for (const width of [1280, 1440]) {
+  test(`the top bar fits at ${width}px on every page, and the results open inside the window`, async ({
+    page,
+    consoleErrors,
+  }) => {
+    await page.setViewportSize({ width, height: 860 });
+    const topBar = page.locator('.top-bar');
+    const searchBox = page.getByRole('combobox', { name: 'Search all records' });
+    const noSidewaysScroll = () =>
+      page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+    for (const path of [...PAGES, ...MISSING]) {
+      await page.goto(path);
+      await expect(topBar, `${path} has the top bar`).toBeVisible();
+      await expect(searchBox).toBeVisible();
+      await page.waitForLoadState('networkidle');
+
+      const sidebar = (await page.locator('aside.side').boundingBox())!;
+      const bar = (await topBar.boundingBox())!;
+      expect(bar.height, `${path}: 40px tall`).toBe(40);
+      expect(bar.y, `${path}: at the top of the main area`).toBeLessThan(64);
+      expect(bar.x, `${path}: beside the sidebar, not under it`).toBeGreaterThanOrEqual(sidebar.x + sidebar.width);
+      expect(bar.x + bar.width, `${path}: inside the window`).toBeLessThanOrEqual(width);
+      const box = (await searchBox.boundingBox())!;
+      expect(box.x, `${path}: search box starts inside the bar`).toBeGreaterThanOrEqual(bar.x);
+      expect(box.x + box.width, `${path}: search box ends inside the bar`).toBeLessThanOrEqual(bar.x + bar.width);
+      expect(await noSidewaysScroll(), `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+    }
+
+    await page.goto('/');
+    await searchBox.fill('a');
+    const results = page.getByRole('listbox', { name: 'Search results' });
+    await expect(results).toBeVisible();
+    const panel = (await results.boundingBox())!;
+    expect(panel.x + panel.width, 'the results end inside the window').toBeLessThanOrEqual(width);
+    expect(await noSidewaysScroll(), 'open results scroll sideways').toBeLessThanOrEqual(0);
+
+    // Chrome logs the 404 behind "doesn't exist", the one console error the spec allows.
+    expect(consoleErrors.every((error) => error.includes('404'))).toBe(true);
+    consoleErrors.length = 0;
+  });
+}
+
 test('every screen can be reached by keyboard, and focus is visible', async ({ page }) => {
   await page.goto('/');
   for (const section of ['Pipeline', 'Deals', 'Contacts', 'Organizations']) {
