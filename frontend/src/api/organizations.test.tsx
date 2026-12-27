@@ -29,6 +29,8 @@ const northwind: Organization = {
   contact_count: 2,
   open_deal_count: 1,
   open_value: 12000,
+  added_by: null,
+  changed_by: null,
   created_at: '2026-12-01T09:00:00',
   updated_at: '2026-12-01T09:00:00',
 };
@@ -41,6 +43,8 @@ const northwindDetail: OrganizationDetail = {
   notes: null,
   contacts: [],
   deals: [],
+  added_by: null,
+  changed_by: null,
   created_at: '2026-12-01T09:00:00',
   updated_at: '2026-12-01T09:00:00',
 };

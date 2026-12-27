@@ -121,6 +121,8 @@ export const FORM_LISTS = {
       contact_count: 0,
       open_deal_count: 0,
       open_value: 0,
+      added_by: null,
+      changed_by: null,
       created_at: '',
       updated_at: '',
     },

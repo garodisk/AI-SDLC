@@ -28,7 +28,7 @@ You can't run the tests or `npm run check`, so you don't know whether they pass.
    - new files git doesn't track yet: `git status --short`, then read each one with Read
 
    If you were asked about a single commit, use `git show <commit>`. If there is nothing to review, say so and stop.
-3. **Read what the change has to match.** `docs/spec.md`, `docs/STANDARDS.md`, and `docs/changes/<branch name>/intent.md` and `plan.md`. If the branch has no folder in `docs/changes/`, say so in your report and skip the plan, since some work, such as tooling, has none.
+3. **Read what the change has to match.** `docs/spec.md` and, found through its index, the area files in `docs/specs/` that the change touches, `docs/STANDARDS.md`, and `docs/changes/<branch name>/intent.md` and `plan.md`. If the branch has no folder in `docs/changes/`, say so in your report and skip the plan, since some work, such as tooling, has none.
 4. **Read more than the diff.** For each changed file, open the whole file or the code around the change. Check the callers, the tests and the part of the spec the change touches, so you see what the change does and not only what it says.
 5. **Make each pass in REVIEW.md in turn**, one after the other, so that each gets your full attention.
 

@@ -13,10 +13,10 @@ def test_log_on_a_contact_or_a_deal(client, make):
     )
     assert (
         on_contact["contact_name"] == "Maya Chen"
-        and on_contact["occurred_at"] == "2026-12-22T15:30:00"
+        and on_contact["occurred_at"] == "2026-12-22T15:30:00Z"
     )
     assert on_deal["deal_name"] == deal["name"] and on_deal["follow_up_date"] == "2026-12-28"
-    assert on_deal["occurred_at"] == "2026-12-23T10:00:00"  # defaults to now
+    assert on_deal["occurred_at"] == "2026-12-23T10:00:00Z"  # defaults to now
     assert on_deal["done"] is False
 
 
@@ -132,3 +132,18 @@ def test_list_is_newest_first(client, make):
     client.post(f"/api/deals/{deal['id']}/move", json={"stage": "qualified", "index": 0})
     listed = client.get("/api/activities").json()
     assert [a["description"] for a in listed] == ["Moved from New to Qualified", "Newer", "Older"]
+
+
+def test_an_activity_names_who_added_it_and_who_last_changed_it(client, make, as_person):
+    contact = make.contact()
+    activity = make.activity(contact_id=contact["id"], follow_up_date="2026-12-24")
+    assert (activity["added_by"], activity["changed_by"]) == ("Test", "Test")
+
+    done = client.post(
+        f"/api/activities/{activity['id']}/done",
+        json={"done": True},
+        headers=as_person("sam.ortiz@acme.com"),
+    ).json()
+    assert (done["added_by"], done["changed_by"]) == ("Test", "Sam Ortiz")
+    listed = client.get("/api/activities").json()[0]
+    assert (listed["added_by"], listed["changed_by"]) == ("Test", "Sam Ortiz")

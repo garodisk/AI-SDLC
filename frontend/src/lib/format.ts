@@ -34,7 +34,12 @@ export function percentOfOne(rate: number): string {
   return `${Math.round(rate * 100)}%`;
 }
 
-/** A calendar date ("2026-03-12") or a local date and time, as a Date in local time. */
+/**
+ * What the API sends, as a Date. A point in time ("2026-12-26T15:04:05Z", with its Z or offset) is
+ * that exact instant, and every function below shows it in the browser's time zone. A calendar date
+ * ("2026-03-12") is that day in the browser's zone, never midnight UTC, so it can't slip a day.
+ * (`new Date(text)` gets the second one wrong, which is why this goes through parseISO.)
+ */
 export function toDate(value: string | Date): Date {
   return typeof value === 'string' ? parseISO(value) : value;
 }

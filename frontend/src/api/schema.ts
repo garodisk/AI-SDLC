@@ -66,6 +66,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Config */
+        get: operations["get_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contacts": {
         parameters: {
             query?: never;
@@ -231,6 +248,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Me */
+        get: operations["get_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizations": {
         parameters: {
             query?: never;
@@ -302,6 +336,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Records
+         * @description Up to 5 organizations, contacts and deals whose names contain `q`, ignoring case.
+         */
+        get: operations["search_records"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -320,12 +374,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/test-sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Sign In
+         * @description Sign in the built-in test account. Only registered in test mode.
+         */
+        post: operations["test_sign_in"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessToken */
+        AccessToken: {
+            /** Access Token */
+            access_token: string;
+            /** Expires In */
+            expires_in: number;
+        };
         /** Activity */
         Activity: {
+            /**
+             * Added By
+             * @description Who added it. None for sample data.
+             */
+            added_by: string | null;
+            /**
+             * Changed By
+             * @description Who last changed it. None for sample data.
+             */
+            changed_by: string | null;
             /** Contact Id */
             contact_id: number | null;
             /** Contact Name */
@@ -417,6 +508,21 @@ export interface components {
             /** Won This Month Value */
             won_this_month_value: number;
         };
+        /**
+         * ClientConfig
+         * @description What the browser needs to sign in. The last two are null in test mode.
+         */
+        ClientConfig: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "supabase" | "test";
+            /** Publishable Key */
+            publishable_key: string | null;
+            /** Supabase Url */
+            supabase_url: string | null;
+        };
         /** Column */
         Column: {
             /** Count */
@@ -435,6 +541,16 @@ export interface components {
         };
         /** Contact */
         Contact: {
+            /**
+             * Added By
+             * @description Who added it. None for sample data.
+             */
+            added_by: string | null;
+            /**
+             * Changed By
+             * @description Who last changed it. None for sample data.
+             */
+            changed_by: string | null;
             /**
              * Created At
              * Format: date-time
@@ -467,6 +583,16 @@ export interface components {
         };
         /** ContactDetail */
         ContactDetail: {
+            /**
+             * Added By
+             * @description Who added it. None for sample data.
+             */
+            added_by: string | null;
+            /**
+             * Changed By
+             * @description Who last changed it. None for sample data.
+             */
+            changed_by: string | null;
             /**
              * Created At
              * Format: date-time
@@ -520,6 +646,17 @@ export interface components {
              */
             status: "lead" | "qualified" | "customer";
         };
+        /** ContactResult */
+        ContactResult: {
+            /** Id */
+            id: number;
+            /** Job Title */
+            job_title: string | null;
+            /** Name */
+            name: string;
+            /** Organization Name */
+            organization_name: string | null;
+        };
         /** Dashboard */
         Dashboard: {
             /** By Stage */
@@ -541,6 +678,16 @@ export interface components {
         };
         /** Deal */
         Deal: {
+            /**
+             * Added By
+             * @description Who added it. None for sample data.
+             */
+            added_by: string | null;
+            /**
+             * Changed By
+             * @description Who last changed it. None for sample data.
+             */
+            changed_by: string | null;
             /**
              * Close Date
              * Format: date
@@ -586,6 +733,16 @@ export interface components {
         };
         /** DealDetail */
         DealDetail: {
+            /**
+             * Added By
+             * @description Who added it. None for sample data.
+             */
+            added_by: string | null;
+            /**
+             * Changed By
+             * @description Who last changed it. None for sample data.
+             */
+            changed_by: string | null;
             /**
              * Close Date
              * Format: date
@@ -657,6 +814,20 @@ export interface components {
             stage: "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
             /** Value */
             value: number;
+        };
+        /** DealResult */
+        DealResult: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Organization Name */
+            organization_name: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
         };
         /** DeleteImpact */
         DeleteImpact: {
@@ -731,6 +902,17 @@ export interface components {
              */
             won_count: number;
         };
+        /** Me */
+        Me: {
+            /** Email */
+            email: string;
+            /** Id */
+            id: string;
+            /** Initials */
+            initials: string;
+            /** Name */
+            name: string;
+        };
         /** Month */
         Month: {
             /** Lost Count */
@@ -760,6 +942,16 @@ export interface components {
         };
         /** OrganizationDetail */
         OrganizationDetail: {
+            /**
+             * Added By
+             * @description Who added it. None for sample data.
+             */
+            added_by: string | null;
+            /**
+             * Changed By
+             * @description Who last changed it. None for sample data.
+             */
+            changed_by: string | null;
             /** Contacts */
             contacts: components["schemas"]["Contact"][];
             /**
@@ -796,8 +988,27 @@ export interface components {
             /** Website */
             website?: string | null;
         };
+        /** OrganizationResult */
+        OrganizationResult: {
+            /** Id */
+            id: number;
+            /** Industry */
+            industry: ("Software" | "Financial services" | "Healthcare" | "Retail" | "Manufacturing" | "Logistics" | "Education" | "Media" | "Professional services" | "Other") | null;
+            /** Name */
+            name: string;
+        };
         /** OrganizationRow */
         OrganizationRow: {
+            /**
+             * Added By
+             * @description Who added it. None for sample data.
+             */
+            added_by: string | null;
+            /**
+             * Changed By
+             * @description Who last changed it. None for sample data.
+             */
+            changed_by: string | null;
             /** Contact Count */
             contact_count: number;
             /**
@@ -825,13 +1036,25 @@ export interface components {
             /** Website */
             website: string | null;
         };
+        /**
+         * SearchResults
+         * @description Up to 5 of each kind. A kind with no match is an empty list.
+         */
+        SearchResults: {
+            /** Contacts */
+            contacts: components["schemas"]["ContactResult"][];
+            /** Deals */
+            deals: components["schemas"]["DealResult"][];
+            /** Organizations */
+            organizations: components["schemas"]["OrganizationResult"][];
+        };
         /** Settings */
         Settings: {
             /**
              * Theme
              * @enum {string}
              */
-            theme: "light" | "dark";
+            theme: "light" | "dark" | "system";
         };
         /**
          * SettingsUpdate
@@ -839,7 +1062,7 @@ export interface components {
          */
         SettingsUpdate: {
             /** Theme */
-            theme?: ("light" | "dark") | null;
+            theme?: ("light" | "dark" | "system") | null;
         };
         /** StageFigures */
         StageFigures: {
@@ -854,6 +1077,13 @@ export interface components {
             stage: "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
             /** Value */
             value: number;
+        };
+        /** TestAccount */
+        TestAccount: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1025,6 +1255,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientConfig"];
                 };
             };
         };
@@ -1486,6 +1736,26 @@ export interface operations {
             };
         };
     };
+    get_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
     list_organizations: {
         parameters: {
             query?: never;
@@ -1685,6 +1955,37 @@ export interface operations {
             };
         };
     };
+    search_records: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_settings: {
         parameters: {
             query?: never;
@@ -1725,6 +2026,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Settings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_sign_in: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestAccount"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessToken"];
                 };
             };
             /** @description Validation Error */

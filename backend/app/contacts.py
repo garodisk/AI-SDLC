@@ -2,7 +2,8 @@
 
 from sqlalchemy import Connection, Row, delete, func, select, update
 
-from . import activities, clock, db, deals, errors
+from . import activities, clock, db, deals, errors, people
+from .auth import Person
 from .db import activities as activities_table
 from .db import contacts, organizations
 from .db import deals as deals_table
@@ -10,14 +11,23 @@ from .schemas import ContactIn
 
 
 def _select():
-    return select(contacts, organizations.c.name.label("organization_name")).select_from(
-        contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id)
+    return people.with_authors(
+        select(contacts, organizations.c.name.label("organization_name")).select_from(
+            contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id)
+        ),
+        contacts,
     )
+
+
+def _to_dict(row: Row) -> dict:
+    contact = dict(row._mapping)
+    contact.update(people.author_names(contact))
+    return contact
 
 
 def rows(conn: Connection, *where) -> list[dict]:
     query = _select().where(*where).order_by(func.lower(contacts.c.name), contacts.c.id)
-    return [dict(row._mapping) for row in conn.execute(query)]
+    return [_to_dict(row) for row in conn.execute(query)]
 
 
 def filtered(conn: Connection, status: str | None = None) -> list[dict]:
@@ -67,21 +77,25 @@ def _values(data: ContactIn) -> dict:
     }
 
 
-def create(conn: Connection, data: ContactIn) -> int:
+def create(conn: Connection, data: ContactIn, person: Person | None) -> int:
     _check_organization(conn, data.organization_id)
     now = clock.now()
-    result = conn.execute(contacts.insert().values(**_values(data), created_at=now, updated_at=now))
+    result = conn.execute(
+        contacts.insert().values(
+            **_values(data), **people.stamp_created(person), created_at=now, updated_at=now
+        )
+    )
     return db.inserted_id(result)
 
 
-def edit(conn: Connection, contact_id: int, data: ContactIn) -> None:
+def edit(conn: Connection, contact_id: int, data: ContactIn, person: Person | None) -> None:
     """Existing deals keep this contact even if they move to another organization."""
     _raw(conn, contact_id)
     _check_organization(conn, data.organization_id)
     conn.execute(
         update(contacts)
         .where(contacts.c.id == contact_id)
-        .values(**_values(data), updated_at=clock.now())
+        .values(**_values(data), **people.stamp_updated(person), updated_at=clock.now())
     )
 
 

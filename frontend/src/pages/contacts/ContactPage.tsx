@@ -2,6 +2,7 @@ import { ChevronLeft, Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useContact, useDeleteContact } from '../../api/contacts';
+import { RecordAuthors } from '../../components/AddedBy';
 import { LateTag, StageChip, StatusChip } from '../../components/Chips';
 import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { EmptyState, LoadError, Loading } from '../../components/EmptyState';
@@ -88,6 +89,7 @@ export function ContactPage() {
               </dd>
               <dt>Phone</dt>
               <dd>{contact.phone ?? '—'}</dd>
+              <RecordAuthors addedBy={contact.added_by} changedBy={contact.changed_by} />
             </dl>
           </Panel>
           <Panel title="Deals" hint={`${contact.deals.length}`}>

@@ -33,17 +33,6 @@
 .band .search:focus-within {
   outline-color: var(--sea-green);
 }
-.band .theme-toggle {
-  background: rgb(255 255 255 / 9%);
-  color: var(--white);
-  box-shadow: none;
-}
-.band .theme-toggle:hover {
-  background: rgb(255 255 255 / 16%);
-}
-.band .theme-toggle:focus-visible {
-  outline-color: var(--sea-green);
-}
 .band-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -94,7 +83,7 @@
   padding: 12px 10px 10px;
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 292px);
+  height: calc(100vh - 292px - var(--top-bar-space));
   min-height: 440px;
   min-width: 0;
 }

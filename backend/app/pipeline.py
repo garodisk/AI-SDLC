@@ -7,7 +7,8 @@ at, and renumbers both columns, all in the caller's transaction.
 
 from sqlalchemy import Connection, bindparam, select, update
 
-from . import clock, deals, stages
+from . import clock, deals, people, stages
+from .auth import Person
 from .db import deals as deals_table
 
 
@@ -42,12 +43,22 @@ def place(conn: Connection, deal_id: int, from_stage: str, to_stage: str, index:
         _number(conn, _column_ids(conn, from_stage, deal_id))
 
 
-def move(conn: Connection, deal_id: int, stage: str, index: int) -> None:
-    """A card dropped on the board: its new place, and the stage rules if its stage changed."""
+def move(conn: Connection, deal_id: int, stage: str, index: int, person: Person | None) -> None:
+    """A card dropped on the board: its new place, and the stage rules if its stage changed.
+
+    Dropping a card is a change to that deal, even within its column. The cards it pushes
+    along are only renumbered, which isn't a change to them.
+    """
     deal = deals.raw(conn, deal_id)
     place(conn, deal_id, deal.stage, stage, index)
-    if stage != deal.stage:
-        stages.change_stage(conn, deal, stage)
+    if stage == deal.stage:
+        conn.execute(
+            update(deals_table)
+            .where(deals_table.c.id == deal_id)
+            .values(**people.stamp_updated(person), updated_at=clock.now())
+        )
+    else:
+        stages.change_stage(conn, deal, stage, person)
 
 
 def get_board(conn: Connection) -> dict:

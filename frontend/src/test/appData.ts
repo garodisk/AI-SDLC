@@ -37,6 +37,8 @@ const mayaRow: Contact = {
   status: 'qualified',
   organization_id: 1,
   organization_name: 'Northwind Labs',
+  added_by: null,
+  changed_by: null,
   created_at: '2026-12-01T09:00:00',
   updated_at: '2026-12-01T09:00:00',
 };
@@ -56,6 +58,8 @@ const northwindRow: Organization = {
   contact_count: 1,
   open_deal_count: 1,
   open_value: 10000,
+  added_by: null,
+  changed_by: null,
   created_at: '2026-12-01T09:00:00',
   updated_at: '2026-12-01T09:00:00',
 };

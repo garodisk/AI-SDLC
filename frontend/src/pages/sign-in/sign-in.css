@@ -1,0 +1,47 @@
+/* The sign-in screen: one panel on the page background, with no sidebar or top bar. */
+.sign-in {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.sign-in-panel {
+  width: min(400px, 100%);
+  display: grid;
+  gap: 16px;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+  padding: 32px;
+}
+.sign-in-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.sign-in-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--sea-green);
+  color: var(--midnight);
+}
+.sign-in-panel h1 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.sign-in-submit {
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+}
+.sign-in-panel .form-error {
+  margin-top: 0;
+}

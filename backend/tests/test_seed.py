@@ -1,21 +1,29 @@
 from collections import Counter
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select
 
-from backend.app import clock, seed
-from backend.app.db import activities, contacts, deals, make_engine, organizations
+from backend.app import clock, config, db, seed
+from backend.app.db import activities, contacts, deals, make_engine, organizations, people
 from backend.app.main import create_app
 
-from .conftest import TODAY
+from .conftest import NOW, TODAY, sign_in
+
+
+@contextmanager
+def signed_in(path):
+    """The app on this database, signed in as the test account."""
+    with TestClient(create_app(path)) as client:
+        yield sign_in(client)
 
 
 @pytest.fixture
 def seeded(tmp_path):
     """A new database: the app seeds it at startup."""
-    with TestClient(create_app(tmp_path / "new.db")) as client:
+    with signed_in(tmp_path / "new.db") as client:
         yield client
 
 
@@ -100,15 +108,23 @@ def test_same_data_twice_on_the_same_day(tmp_path):
     assert dumps[0] == dumps[1]
 
 
+def reset_test_database(path):
+    seed.main([], settings=config.in_test_mode(path), ask=no_asking)
+
+
+def no_asking(question):
+    raise AssertionError(f"A test database must not ask: {question}")
+
+
 def test_reset_replaces_changed_data(tmp_path):
     path = tmp_path / "data.db"
-    with TestClient(create_app(path)) as client:
+    with signed_in(path) as client:
         before = everything(client)
         org_id = before["organizations"][0]["id"]
         client.delete(f"/api/organizations/{org_id}")
         client.post("/api/organizations", json={"name": "Added by hand"})
-    seed.main(["--db", str(path)])
-    with TestClient(create_app(path)) as client:
+    reset_test_database(path)
+    with signed_in(path) as client:
         after = everything(client)
     assert [o["name"] for o in after["organizations"]] == [
         o["name"] for o in before["organizations"]
@@ -118,22 +134,149 @@ def test_reset_replaces_changed_data(tmp_path):
 
 def test_an_existing_database_is_not_reseeded(tmp_path):
     path = tmp_path / "data.db"
-    with TestClient(create_app(path)) as client:
+    with signed_in(path) as client:
         for org in client.get("/api/organizations").json():
             client.delete(f"/api/organizations/{org['id']}")
-    with TestClient(create_app(path)) as client:
+    with signed_in(path) as client:
         assert client.get("/api/organizations").json() == []
 
 
-def test_reset_command_creates_a_missing_database(tmp_path):
+def test_the_reset_command_takes_its_database_from_the_settings(tmp_path, monkeypatch):
     path = tmp_path / "folder" / "fresh.db"
-    seed.main(["--db", str(path)])
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.setenv("ACCOUNTABLE_TEST_MODE", "1")
+    monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
+    seed.main([])
     engine = make_engine(path)
     with engine.connect() as conn:
         assert conn.execute(select(organizations.c.id)).all()
         assert conn.execute(select(contacts.c.id)).all()
         assert conn.execute(select(deals.c.id)).all()
     engine.dispose()
+
+
+def test_the_db_option_resets_that_sqlite_file_whatever_the_settings(tmp_path, monkeypatch):
+    path = tmp_path / "chosen.db"
+    for name in (
+        "ACCOUNTABLE_TEST_MODE",
+        "DATABASE_URL",
+        "SUPABASE_URL",
+        "SUPABASE_PUBLISHABLE_KEY",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    seed.main(["--db", str(path)], ask=no_asking)
+    assert len(organization_names(config.in_test_mode(path))) >= 18
+
+
+def test_the_reset_command_stops_with_a_message_when_a_setting_is_missing(monkeypatch):
+    monkeypatch.delenv("ACCOUNTABLE_TEST_MODE", raising=False)
+    for name in ("DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(SystemExit) as stopped:
+        seed.main([], ask=no_asking)
+    assert "DATABASE_URL is missing" in str(stopped.value)
+
+
+# ---------- Reset leaves the people alone ----------
+
+
+def test_reset_leaves_people_and_their_settings_alone(tmp_path):
+    path = tmp_path / "data.db"
+    with signed_in(path) as client:
+        client.put("/api/settings", json={"theme": "dark"})
+    reset_test_database(path)
+    engine = make_engine(path)  # not through the app, which would add the person again
+    with engine.connect() as conn:
+        assert conn.execute(select(people.c.email)).scalars().all() == ["test@accountable.test"]
+    engine.dispose()
+    with signed_in(path) as client:
+        assert client.get("/api/settings").json()["theme"] == "dark"
+
+
+# ---------- Reset on Supabase asks first ----------
+
+
+@pytest.fixture
+def supabase_database(supabase_config):
+    """A SQLite file standing in for the Supabase database, holding one record of its own."""
+    db.migrate(supabase_config.database)
+    engine = make_engine(supabase_config.database)
+    with engine.begin() as conn:
+        conn.execute(insert(organizations).values(name="Mine", created_at=NOW, updated_at=NOW))
+    yield supabase_config
+    engine.dispose()
+
+
+def organization_names(app_config):
+    engine = make_engine(app_config.database)
+    try:
+        with engine.connect() as conn:
+            return conn.execute(select(organizations.c.name)).scalars().all()
+    finally:
+        engine.dispose()
+
+
+def test_a_supabase_database_names_itself_and_resets_on_a_yes(supabase_database):
+    questions = []
+
+    def answer_yes(question):
+        questions.append(question)
+        return "yes"
+
+    seed.main([], settings=supabase_database, ask=answer_yes)
+    assert len(questions) == 1
+    assert "abcdefghijklmnop.supabase.co" in questions[0]
+    names = organization_names(supabase_database)
+    assert "Mine" not in names and len(names) >= 18
+
+
+@pytest.mark.parametrize("answer", ["", "no", "y", "Yes", "YES", "yes please", "yes!"])
+def test_a_supabase_database_is_left_alone_unless_the_answer_is_exactly_yes(
+    supabase_database, answer
+):
+    seed.main([], settings=supabase_database, ask=lambda _question: answer)
+    assert organization_names(supabase_database) == ["Mine"]
+
+
+def test_a_supabase_database_is_left_alone_when_nobody_can_answer(supabase_database):
+    def nobody_there(_question):
+        raise EOFError
+
+    seed.main([], settings=supabase_database, ask=nobody_there)
+    assert organization_names(supabase_database) == ["Mine"]
+
+
+def test_the_question_never_shows_the_database_address(supabase_database):
+    questions = []
+    seed.main([], settings=supabase_database, ask=lambda q: questions.append(q) or "no")
+    assert str(supabase_database.database) not in questions[0]
+
+
+def test_a_sqlite_test_database_is_reset_without_asking(tmp_path):
+    path = tmp_path / "test.db"
+    reset_test_database(path)
+    assert len(organization_names(config.in_test_mode(path))) >= 18
+
+
+# ---------- Sample records have no author ----------
+
+
+def test_sample_records_have_no_author(seeded):
+    data = everything(seeded)
+    records = [
+        *data["organizations"],
+        *data["contacts"],
+        *data["deals"],
+        *seeded.get("/api/activities").json(),
+    ]
+    assert records
+    assert all(r["added_by"] is None and r["changed_by"] is None for r in records)
+    with seeded.app.state.engine.connect() as conn:
+        for table in (organizations, contacts, deals, activities):
+            written_by = select(func.count()).where(
+                table.c.created_by.is_not(None) | table.c.updated_by.is_not(None)
+            )
+            assert conn.execute(written_by).scalar_one() == 0, table.name
 
 
 def test_records_start_before_what_belongs_to_them(seeded):

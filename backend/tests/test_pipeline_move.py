@@ -114,3 +114,16 @@ def test_edit_to_a_new_stage_puts_the_card_on_top(client, board):
     client.put(f"/api/deals/{board['a']}", json={**body, "stage": "qualified"})
     assert column(client, "qualified") == (["a", "e", "d"], [0, 1, 2])
     assert column(client, "new") == (["c", "b"], [0, 1])
+
+
+def test_the_board_names_who_added_and_last_moved_each_card(client, board, as_person):
+    returned = client.post(
+        f"/api/deals/{board['a']}/move",
+        json={"stage": "qualified", "index": 0},
+        headers=as_person("sam.ortiz@acme.com"),
+    ).json()
+    for cards in (returned, client.get("/api/pipeline").json()):
+        by_name = {d["name"]: d for col in cards["columns"] for d in col["deals"]}
+        assert by_name["a"]["changed_by"] == "Sam Ortiz"
+        assert by_name["a"]["added_by"] == "Test"
+        assert by_name["b"]["changed_by"] == "Test"  # renumbered, not changed

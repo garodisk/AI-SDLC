@@ -7,7 +7,7 @@ first day of the month 11 months ago.
 from datetime import date, datetime, timedelta
 from typing import TypedDict
 
-from sqlalchemy import Connection, func, select
+from sqlalchemy import BigInteger, Connection, cast, extract, func, select
 
 from . import activities, clock, stages
 from .db import deals
@@ -48,37 +48,40 @@ def _monthly_figures(conn: Connection, today: date) -> list[_MonthFigures]:
     """Won and lost per month, by close date."""
     start = month_start(today, 11)
     next_month = month_start(today, -1)
-    month = func.strftime("%Y-%m", deals.c.close_date)
+    year, month = extract("year", deals.c.close_date), extract("month", deals.c.close_date)
     closed = conn.execute(
-        select(month, deals.c.stage, func.count(), func.sum(deals.c.value))
+        select(year, month, deals.c.stage, func.count(), func.sum(deals.c.value))
         .where(
             deals.c.stage.in_(stages.CLOSED_STAGES),
             deals.c.close_date >= start,
             deals.c.close_date < next_month,
         )
-        .group_by(month, deals.c.stage)
+        .group_by(year, month, deals.c.stage)
     ).all()
     months: dict[str, _MonthFigures] = {
         key: {"month": key, "revenue": 0, "won_count": 0, "lost_count": 0} for key in _months(today)
     }
-    for key, stage, count, value in closed:
+    for closed_year, closed_month, stage, count, value in closed:
+        key = f"{int(closed_year):04d}-{int(closed_month):02d}"
         if stage == "won":
-            months[key]["revenue"] = value
-            months[key]["won_count"] = count
+            months[key]["revenue"] = int(value)
+            months[key]["won_count"] = int(count)
         else:
-            months[key]["lost_count"] = count
+            months[key]["lost_count"] = int(count)
     return list(months.values())
 
 
 def _open_stage_figures(conn: Connection) -> list[_StageFigures]:
+    """Postgres sums to `numeric`, which psycopg gives as a Decimal, so figures are made plain
+    numbers here: a Decimal and a float can't be added together later."""
     rows = {
-        stage: (count, value, weighted)
+        stage: (int(count), int(value), float(weighted))
         for stage, count, value, weighted in conn.execute(
             select(
                 deals.c.stage,
                 func.count(),
                 func.sum(deals.c.value),
-                func.sum(deals.c.value * deals.c.probability),
+                func.sum(cast(deals.c.value, BigInteger) * deals.c.probability),  # int4 overflows
             )
             .where(deals.c.stage.in_(stages.OPEN_STAGES))
             .group_by(deals.c.stage)
@@ -86,7 +89,7 @@ def _open_stage_figures(conn: Connection) -> list[_StageFigures]:
     }
     by_stage: list[_StageFigures] = []
     for stage in stages.OPEN_STAGES:
-        count, value, weighted = rows.get(stage, (0, 0, 0))
+        count, value, weighted = rows.get(stage, (0, 0, 0.0))
         by_stage.append(
             {"stage": stage, "count": count, "value": value, "expected_revenue": weighted / 100}
         )
@@ -104,7 +107,7 @@ def _late_count(conn: Connection, today: date) -> int:
 def _funnel(conn: Connection, start: date) -> list[_FunnelStep]:
     """Deals created in the window that are at a stage or past it, Lost left out."""
     reached = {
-        stage: (count, value)
+        stage: (int(count), int(value))
         for stage, count, value in conn.execute(
             select(deals.c.stage, func.count(), func.sum(deals.c.value))
             .where(

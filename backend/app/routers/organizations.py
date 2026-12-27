@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from .. import organizations
 from ..schemas import DeleteImpact, OrganizationDetail, OrganizationIn, OrganizationRow
-from . import DB
+from . import DB, CurrentPerson
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
@@ -14,9 +14,9 @@ def list_organizations(db: DB):
 
 
 @router.post("", response_model=OrganizationDetail, status_code=201)
-def create_organization(data: OrganizationIn, db: DB):
+def create_organization(data: OrganizationIn, db: DB, person: CurrentPerson):
     with db.begin() as conn:
-        return organizations.detail(conn, organizations.create(conn, data))
+        return organizations.detail(conn, organizations.create(conn, data, person))
 
 
 @router.get("/{organization_id}", response_model=OrganizationDetail)
@@ -26,9 +26,9 @@ def get_organization(organization_id: int, db: DB):
 
 
 @router.put("/{organization_id}", response_model=OrganizationDetail)
-def update_organization(organization_id: int, data: OrganizationIn, db: DB):
+def update_organization(organization_id: int, data: OrganizationIn, db: DB, person: CurrentPerson):
     with db.begin() as conn:
-        organizations.edit(conn, organization_id, data)
+        organizations.edit(conn, organization_id, data, person)
         return organizations.detail(conn, organization_id)
 
 

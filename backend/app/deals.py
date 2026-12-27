@@ -6,26 +6,31 @@ A stage change, from an edit or a pipeline move, goes through
 
 from sqlalchemy import Connection, Row, case, delete, func, select, update
 
-from . import activities, clock, db, errors, pipeline, stages
+from . import activities, clock, db, errors, people, pipeline, stages
+from .auth import Person
 from .db import activities as activities_table
 from .db import contacts, deals, organizations
 from .schemas import DealIn
 
 
 def _select():
-    return select(
+    return people.with_authors(
+        select(
+            deals,
+            organizations.c.name.label("organization_name"),
+            contacts.c.name.label("contact_name"),
+        ).select_from(
+            deals.join(organizations, deals.c.organization_id == organizations.c.id).outerjoin(
+                contacts, deals.c.contact_id == contacts.c.id
+            )
+        ),
         deals,
-        organizations.c.name.label("organization_name"),
-        contacts.c.name.label("contact_name"),
-    ).select_from(
-        deals.join(organizations, deals.c.organization_id == organizations.c.id).outerjoin(
-            contacts, deals.c.contact_id == contacts.c.id
-        )
     )
 
 
 def _to_dict(row: Row) -> dict:
     deal = dict(row._mapping)
+    deal.update(people.author_names(deal))
     deal["expected_revenue"] = deal["value"] * deal["probability"] / 100
     deal["is_late"] = stages.is_late(deal["stage"], deal["close_date"])
     return deal
@@ -97,7 +102,7 @@ def _check_links(
         raise errors.Invalid("The main contact must work at the deal's organization.")
 
 
-def create(conn: Connection, data: DealIn) -> int:
+def create(conn: Connection, data: DealIn, person: Person | None) -> int:
     """A new deal goes to the top of its stage's column."""
     _check_links(conn, data.organization_id, data.contact_id)
     now = clock.now()
@@ -114,6 +119,7 @@ def create(conn: Connection, data: DealIn) -> int:
             probability=stages.probability_for(data.stage, data.probability),
             close_date=data.close_date,
             position=0,
+            **people.stamp_created(person),
             created_at=now,
             updated_at=now,
         )
@@ -121,13 +127,13 @@ def create(conn: Connection, data: DealIn) -> int:
     if data.stage == "won" and data.contact_id is not None:
         conn.execute(
             update(contacts)
-            .where(contacts.c.id == data.contact_id)
-            .values(status="customer", updated_at=now)
+            .where(contacts.c.id == data.contact_id, contacts.c.status != "customer")
+            .values(status="customer", **people.stamp_updated(person), updated_at=now)
         )
     return db.inserted_id(result)
 
 
-def edit(conn: Connection, deal_id: int, data: DealIn) -> None:
+def edit(conn: Connection, deal_id: int, data: DealIn, person: Person | None) -> None:
     """Save an edit. A probability is kept only if the request includes one."""
     old = raw(conn, deal_id)
     _check_links(conn, data.organization_id, data.contact_id, old)
@@ -137,6 +143,7 @@ def edit(conn: Connection, deal_id: int, data: DealIn) -> None:
         "contact_id": data.contact_id,
         "value": data.value,
         "close_date": data.close_date,
+        **people.stamp_updated(person),
         "updated_at": clock.now(),
     }
     stage_changes = data.stage != old.stage
@@ -146,7 +153,9 @@ def edit(conn: Connection, deal_id: int, data: DealIn) -> None:
 
     if stage_changes:
         pipeline.place(conn, deal_id, old.stage, data.stage, 0)
-        stages.change_stage(conn, raw(conn, deal_id), data.stage, probability=data.probability)
+        stages.change_stage(
+            conn, raw(conn, deal_id), data.stage, person, probability=data.probability
+        )
 
 
 def delete_impact(conn: Connection, deal_id: int) -> dict:

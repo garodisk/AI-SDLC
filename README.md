@@ -79,6 +79,72 @@ Each day's instructions give these commands with a branch name for that day.
 
 I'd love to see what you build! Please share it with a pull request to `community_contributions`. A pull request needs your own fork of the repo. We make one at the start of Week 1 Day 3, and at the end of that day you share the documents you wrote. The steps, and how to pull my latest changes, are in [course/for_agents/AGENT_GIT_GUIDE.md](course/for_agents/AGENT_GIT_GUIDE.md), and your coding agent can take you through them.
 
+## Running Accountable
+
+Accountable is a sales CRM for a small team: organizations, contacts, deals, a pipeline board, a dashboard, and a search box and user menu in the top bar. Everyone signs in with an email and password, and everyone works on the same records. The sign-in and the data are on [Supabase](https://supabase.com), and the app can be deployed to [Render](https://render.com). You need Node 24 or later, [uv](https://docs.astral.sh/uv/) and Google Chrome, and `npm run check` also needs [gitleaks](https://github.com/gitleaks/gitleaks#installing). Then `npm install`, once.
+
+### Set up `.env`
+
+The app takes three settings from a file called `.env` in the folder that holds this README. Git ignores it, and you write it yourself, by hand, since it holds a password. These are the names, each with the value you copy from your Supabase project in place of the angle brackets:
+
+```
+DATABASE_URL=<the session pooler connection string, with your database password in it>
+SUPABASE_URL=<the project's URL>
+SUPABASE_PUBLISHABLE_KEY=<the publishable key>
+```
+
+- `DATABASE_URL`: click **Connect** at the top of the project, choose **Session pooler** and copy the connection string, with your database password in place of `[YOUR-PASSWORD]`, square brackets included.
+- `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`: the project's URL and the publishable key, which starts `sb_publishable_`. They're in the same **Connect** dialog, and the key is also under **Settings**, **API Keys**.
+- Add each person who may sign in under **Authentication**, **Users**, and turn off **Allow new users to sign up** (**Sign In / Providers**), so nobody can make an account for themselves. The app has no sign-up page.
+- `uv run course/check_supabase.py` checks the file without printing your password or key. The steps with more detail are in [course/instructions/week1day5.md](course/instructions/week1day5.md).
+
+### Three ways to run it
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | The API on port 8000 and the web app on port 5173, signed in against Supabase. It needs `.env` and an internet connection. The first start creates the tables in an empty database and fills them with sample data. |
+| `npm start` | For a computer only: always builds the frontend first, then runs one process, on `127.0.0.1` and port 8000 (or the port in `PORT`), that serves the built app and the API, so you can try the built app as Render serves it. It needs `.env` too. Render doesn't run it: `render.yaml` has Render's own build and start commands. |
+| `npm run dev:test` | Test mode, on ports 8200 and 5273, with a database of its own (`data/dev-test.db`). It needs no `.env` and never contacts Supabase. |
+
+`npm run seed` puts the sample data back, replacing every record. On a Supabase database it names the database and asks you to type `yes` first.
+
+### Test mode
+
+Test mode is for the tests and for looking at the app without Supabase. Sign in as `test@accountable.test` with the password `test`. That account exists only in test mode, which `npm run dev:test` and the tests switch on with `ACCOUNTABLE_TEST_MODE=1`. Never put that setting in `.env` or on Render: the app refuses to start in test mode on Render.
+
+### The checks
+
+`npm run check` runs every check, including all the tests, and `npm run check:quick` leaves out the end-to-end tests. They run in test mode and need no `.env`. `AGENTS.md` and `docs/STATUS.md` have the details.
+
+### On a network that inspects TLS
+
+The API fetches Supabase's signing keys over HTTPS. A proxy that inspects TLS, such as Cloudflare WARP, breaks that for Python, and signing in fails. Set `SSL_CERT_FILE` to the path of the proxy's CA bundle in the shell where you run the app, for example `export SSL_CERT_FILE=/path/to/ca-bundle.pem` in `~/.zshrc`.
+
+### On Render
+
+`render.yaml` describes one web service on Render's free plan, and it holds no values. First check its `region`: it should be the Render region nearest your Supabase project (`oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`), and Render can't change it after the service is created. Then, in Render, click **New**, then **Blueprint**, connect your GitHub repository and choose its branch. Render reads `render.yaml` and asks for `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`: paste the same values as in your `.env`. Then click **Deploy Blueprint**. The service answers at its `onrender.com` address and shows the sign-in screen. After that, each push to the branch deploys once its GitHub checks pass. Render asks for the three values only when it creates the service from the Blueprint, so to change one later, edit it in the service's **Environment** settings.
+
+Render's free web service [spins down after 15 minutes without a request](https://render.com/docs/free), and the next page takes about a minute while it starts again. Supabase's free plan also pauses a project that has gone unused for a long time.
+
+The first deploy: `render.yaml` has not run on Render yet, so the first deploy proves the following. Render runs the plain `uvicorn` command in `render.yaml`, not `npm start`, which is for a computer.
+
+Not proven, and not stated in Render's docs or not tried on this service:
+
+- `uvicorn` is found on the path when the service starts. If it isn't, change the start command to `.venv/bin/uvicorn backend.app.main:create_app --factory --host 0.0.0.0 --port $PORT`.
+- The build output is still in place when the service starts: the `.venv` that `uv sync` makes and the built frontend in `frontend/dist`.
+- The build and start commands run from the repo's root folder. The docs say `rootDir` is the repo's root when it is left out, and don't say which folder the commands start in.
+- The free plan's 512 MB is enough to run `tsc` and `vite build`.
+
+From Render's docs, not yet proven on this service:
+
+- The [environment variables](https://render.com/docs/environment-variables) page says `RENDER` is always `true`, which is how the app knows to refuse test mode there, and that `PORT` defaults to 10000. It lists `NODE_ENV` only for the Node.js runtime, so it isn't documented as set during a Python build, and `npm ci --include=dev` asks for the dev dependencies anyway.
+- The [native runtimes](https://render.com/docs/native-runtimes) page lists `node` and `npm` among the tools of every native runtime, the Python one included.
+- The [uv version](https://render.com/docs/uv-version) page says Render adds `uv` to a Python service when `uv.lock` is in the root. The build command installs it with `pip` if it's missing.
+- The [Python version](https://render.com/docs/python-version) page says `.python-version` may leave out the patch number, so `3.12` works.
+- The [Blueprint spec](https://render.com/docs/blueprint-spec) page says `autoDeployTrigger: checksPass` deploys only when the branch's checks pass, that a `sync: false` value is asked for only when the Blueprint creates the service, and that `preDeployCommand` is for paid services, so the migrations run when the API starts.
+
+If the first deploy fails on one of these, the fallback is a `Dockerfile` with a Node build stage and `runtime: docker` in `render.yaml`. There isn't one yet.
+
 ## The journey
 
 ### Week 1: Ready for industry today
@@ -91,7 +157,7 @@ I'd love to see what you build! Please share it with a pull request to `communit
 
 **Day 4: Harness engineering.** Add a harness to Accountable: your coding standards, `npm run check`, hooks for git and your coding agent, and CI on GitHub. Then add dark mode through the six stages, with the harness in place. Every prompt is in [course/instructions/week1day4.md](course/instructions/week1day4.md). My build: install gitleaks as the instructions show, then `git checkout week1day4-end` and `npm run dev`.
 
-**Day 5: Subagents and Agent Teams.** Add two subagents, a code reviewer and a UI checker. Then take one change through the six stages: sign-in and a shared database on Supabase, search, and a user menu, ending with the app live on Render. I build it with an agent team on camera, as a demo. Every prompt is in [course/instructions/week1day5.md](course/instructions/week1day5.md). My build: `git checkout week1day5-end` and `npm run dev`, which runs it on your computer with sample data and no Supabase. To run it against Supabase or deploy it, first set up your own Supabase project and write your `.env`, as the Day 5 instructions show.
+**Day 5: Subagents and Agent Teams.** Add two subagents, a code reviewer and a UI checker. Then take one change through the six stages: sign-in and a shared database on Supabase, search, and a user menu, ending with the app live on Render. I build it with an agent team on camera, as a demo. Every prompt is in [course/instructions/week1day5.md](course/instructions/week1day5.md). My build: `git checkout week1day5-end` and `npm run dev:test`, which runs it on your computer with sample data and no Supabase. To run it against Supabase with `npm run dev`, or to deploy it, first set up your own Supabase project and write your `.env`, as the Day 5 instructions show.
 
 ### Week 2: Positioned for the industry of the future
 

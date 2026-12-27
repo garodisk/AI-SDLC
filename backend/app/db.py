@@ -3,6 +3,9 @@
 The tables here are the source the Alembic migrations are generated from. After
 changing them, make a migration (see alembic.ini) so existing databases keep
 their data.
+
+A database is named by a *target*: the Postgres URL from `config.load()`, or a
+SQLite file (a `Path`) in test mode and in the tests.
 """
 
 from pathlib import Path
@@ -27,6 +30,7 @@ from sqlalchemy import (
     and_,
     create_engine,
     event,
+    inspect,
     or_,
 )
 
@@ -43,12 +47,32 @@ metadata = MetaData(
 )
 
 
+PERSON_ID_LENGTH = 64
+
+
 def _timestamps() -> list[Column]:
     return [
         Column("created_at", DateTime, nullable=False),
         Column("updated_at", DateTime, nullable=False),
     ]
 
+
+def _authors() -> list[Column]:
+    """Who added and who last changed a record. Null for the sample data."""
+    return [
+        Column("created_by", String(PERSON_ID_LENGTH), ForeignKey("people.id")),
+        Column("updated_by", String(PERSON_ID_LENGTH), ForeignKey("people.id")),
+    ]
+
+
+# Supabase's user id. A row is added the first time that person's token is accepted.
+people = Table(
+    "people",
+    metadata,
+    Column("id", String(PERSON_ID_LENGTH), primary_key=True),
+    Column("email", String(254), nullable=False),
+    *_timestamps(),
+)
 
 organizations = Table(
     "organizations",
@@ -58,6 +82,7 @@ organizations = Table(
     Column("website", String(300)),
     Column("industry", String(60)),
     Column("notes", Text),
+    *_authors(),
     *_timestamps(),
 )
 
@@ -76,6 +101,7 @@ contacts = Table(
         index=True,
     ),
     Column("status", String(20), nullable=False),
+    *_authors(),
     *_timestamps(),
 )
 
@@ -97,6 +123,7 @@ deals = Table(
     Column("probability", Integer, nullable=False),
     Column("close_date", Date, nullable=False),
     Column("position", Integer, nullable=False),
+    *_authors(),
     *_timestamps(),
     Index("ix_deals_stage_position", "stage", "position"),
 )
@@ -117,6 +144,7 @@ activities = Table(
     Column("occurred_at", DateTime, nullable=False),
     Column("follow_up_date", Date),
     Column("done", Boolean, nullable=False, default=False),
+    *_authors(),
     *_timestamps(),
     CheckConstraint(
         or_(
@@ -128,9 +156,11 @@ activities = Table(
 )
 
 
+# One row for each preference a person has chosen. Someone who hasn't chosen has no row.
 settings = Table(
     "settings",
     metadata,
+    Column("person_id", String(PERSON_ID_LENGTH), ForeignKey("people.id"), primary_key=True),
     Column("key", String(60), primary_key=True),
     Column("value", String(60), nullable=False),
     *_timestamps(),
@@ -145,24 +175,78 @@ def inserted_id(result: CursorResult) -> int:
     return primary_key[0]
 
 
-def make_engine(path: Path | None = None) -> Engine:
-    """An engine for the database file, with foreign keys switched on."""
-    path = path or config.db_path()
-    engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
+Target = Path | str
 
-    @event.listens_for(engine, "connect")
-    def _foreign_keys_on(dbapi_connection, _record):  # SQLite leaves them off by default
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
+# A small pool, since Supabase's pooler allows few connections to a free project.
+POOL_SIZE = 3
+POOL_OVERFLOW = 2
+CONNECT_TIMEOUT_SECONDS = 10
 
+
+def _url(target: Target) -> str:
+    """The SQLAlchemy URL for a target: a URL stays as it is, a file becomes a SQLite URL."""
+    if isinstance(target, str) and "://" in target:
+        return target
+    return f"sqlite:///{target}"
+
+
+def _is_sqlite(target: Target) -> bool:
+    return _url(target).startswith("sqlite:")
+
+
+def make_engine(target: Target | None = None) -> Engine:
+    """An engine for the target. SQLite gets foreign keys switched on, Postgres a small pool."""
+    target = target or config.db_path()
+    if not _is_sqlite(target):
+        return create_engine(
+            _url(target),
+            pool_size=POOL_SIZE,
+            max_overflow=POOL_OVERFLOW,
+            pool_pre_ping=True,  # the pooler closes idle connections
+            connect_args={"connect_timeout": CONNECT_TIMEOUT_SECONDS},
+        )
+    engine = create_engine(_url(target), connect_args={"check_same_thread": False})
+    event.listen(engine, "connect", _prepare_sqlite_connection)
     return engine
 
 
-def migrate(path: Path | None = None) -> None:
-    """Bring the database file up to the latest migration, creating it if needed."""
-    path = path or config.db_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
+def python_lower(value: object) -> str | None:
+    """SQLite's `lower` only folds ASCII, so "ÉCOLE" wouldn't match "école" as it does on Postgres.
+
+    This one folds every letter. Like SQLite's, it turns other values into text first, and
+    keeps NULL as NULL.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", errors="replace")
+    return str(value).lower()
+
+
+def _prepare_sqlite_connection(dbapi_connection, _record) -> None:
+    dbapi_connection.create_function("lower", 1, python_lower, deterministic=True)
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")  # SQLite leaves them off by default
+    cursor.close()
+
+
+def is_new(target: Target | None = None) -> bool:
+    """Whether the migrations have never run on the target. Ask before `migrate`."""
+    target = target or config.db_path()
+    if isinstance(target, Path) and not target.exists():
+        return True
+    engine = make_engine(target)
+    try:
+        return not inspect(engine).has_table("alembic_version")
+    finally:
+        engine.dispose()
+
+
+def migrate(target: Target | None = None) -> None:
+    """Bring the database up to the latest migration, creating a SQLite file if needed."""
+    target = target or config.db_path()
+    if isinstance(target, Path):
+        target.parent.mkdir(parents=True, exist_ok=True)
     alembic_config = Config(str(config.ROOT / "alembic.ini"))
-    alembic_config.attributes["db_url"] = f"sqlite:///{path}"
+    alembic_config.attributes["db_url"] = _url(target)
     command.upgrade(alembic_config, "head")

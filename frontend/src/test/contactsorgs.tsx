@@ -1,6 +1,6 @@
 // Builders and a router for testing the contacts and organizations pages.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { vi } from 'vitest';
 import type { Contact, ContactDetail } from '../api/contacts';
@@ -23,6 +23,8 @@ export function contactRow(fields: Partial<Contact> = {}): Contact {
     status: 'qualified',
     organization_id: 1,
     organization_name: 'Northwind Labs',
+    added_by: null,
+    changed_by: null,
     created_at: STAMP,
     updated_at: STAMP,
     ...fields,
@@ -43,6 +45,8 @@ export function organizationRow(fields: Partial<Organization> = {}): Organizatio
     contact_count: 1,
     open_deal_count: 1,
     open_value: 10000,
+    added_by: null,
+    changed_by: null,
     created_at: STAMP,
     updated_at: STAMP,
     ...fields,
@@ -61,6 +65,15 @@ export function deleteImpact(fields: Partial<DeleteImpact> = {}): DeleteImpact {
 export function pinToday(now = '2026-12-23T12:00:00') {
   beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) }));
   afterEach(() => vi.useRealTimers());
+}
+
+/** The Details panel of a record's page as { 'Added by': 'Maya Chen', ... }. */
+export function detailsList() {
+  const panel = within(screen.getByRole('region', { name: 'Details' }));
+  const values = panel.getAllByRole('definition');
+  return Object.fromEntries(
+    panel.getAllByRole('term').map((term, index) => [term.textContent, values[index].textContent]),
+  );
 }
 
 /** Renders the four pages this area owns at their routes, starting at `path`. */

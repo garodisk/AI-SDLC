@@ -76,6 +76,43 @@ describe('RecentActivity', () => {
     expect(within(call).getByText('3 Nov 2025')).toBeInTheDocument();
   });
 
+  it('shows who added each activity, or "Sample data" when it has no author', () => {
+    renderWithApp(
+      <RecentActivity
+        activities={[
+          activity({ id: 1, description: 'Sent the pricing options', added_by: 'Priya Shah' }),
+          activity({
+            id: 2,
+            type: 'stage_change',
+            description: 'Moved from Proposal to Negotiation',
+            added_by: 'Dan Whitaker',
+          }),
+          activity({ id: 3, description: 'Intro call', added_by: null }),
+        ]}
+      />,
+    );
+
+    const [email, stageChange, call] = within(
+      screen.getByRole('list', { name: 'Recent activity' }),
+    ).getAllByRole('listitem');
+    expect(within(email).getByText('Priya Shah')).toBeInTheDocument();
+    expect(within(stageChange).getByText('Dan Whitaker')).toBeInTheDocument();
+    expect(within(call).getByText('Sample data')).toBeInTheDocument();
+  });
+
+  it('tells a screen reader that it is who added the activity', () => {
+    renderWithApp(<RecentActivity activities={[activity({ added_by: 'Priya Shah' })]} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Added by Priya Shah');
+  });
+
+  it('says how long ago a UTC time was, and keeps the exact time for the page', () => {
+    vi.setSystemTime(new Date('2026-12-26T15:10:00Z'));
+    renderWithApp(
+      <RecentActivity activities={[activity({ occurred_at: '2026-12-26T15:05:00Z' })]} />,
+    );
+    expect(screen.getByText('5 minutes ago')).toHaveAttribute('datetime', '2026-12-26T15:05:00Z');
+  });
+
   it('links to all deals', () => {
     renderWithApp(<RecentActivity activities={[activity()]} />);
     expect(screen.getByRole('link', { name: 'All deals' })).toHaveAttribute('href', '/deals');

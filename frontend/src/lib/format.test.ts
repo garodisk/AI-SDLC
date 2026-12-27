@@ -11,6 +11,7 @@ import {
   shortDate,
   toDate,
 } from './format';
+import { useTimeZone, ZONES, type Zone } from '../test/timeZone';
 
 const now = new Date(2026, 11, 23, 10, 0);
 
@@ -101,5 +102,54 @@ describe('dates for forms and the API', () => {
     expect(longDate(moment)).toBe('12 Mar 2026');
     expect(dayAndMonth(moment)).toBe('12 March');
     expect(shortDate(moment, now)).toBe('12 Mar');
+  });
+});
+
+// The API sends a point in time in UTC ("...Z"), and a person reads it in their own zone.
+// 23:30 UTC on 26 December is already the 27th in Tokyo and Auckland.
+const LATE_EVENING_UTC = '2026-12-26T23:30:00Z';
+const LATE_EVENING_LOCALLY: Record<Zone, { day: string; clock: string }> = {
+  'America/New_York': { day: '26 Dec', clock: '18:30' },
+  UTC: { day: '26 Dec', clock: '23:30' },
+  'Asia/Tokyo': { day: '27 Dec', clock: '08:30' },
+  'Pacific/Auckland': { day: '27 Dec', clock: '12:30' },
+};
+
+describe.each(ZONES)('times from the API, read in %s', (zone: Zone) => {
+  useTimeZone(zone);
+  const local = LATE_EVENING_LOCALLY[zone];
+
+  it('shows a UTC time as the same moment in the local zone', () => {
+    expect(longDate(LATE_EVENING_UTC)).toBe(`${local.day} 2026`);
+    expect(isoDateTimeLocal(toDate(LATE_EVENING_UTC))).toBe(
+      `2026-12-${local.day.slice(0, 2)}T${local.clock}`,
+    );
+  });
+
+  it('is the exact instant, with or without fractions of a second or an offset', () => {
+    const instant = Date.UTC(2026, 11, 26, 23, 30);
+    expect(toDate(LATE_EVENING_UTC).getTime()).toBe(instant);
+    expect(toDate('2026-12-26T23:30:00.123456Z').getTime()).toBe(instant + 123);
+    expect(toDate('2026-12-27T01:30:00+02:00').getTime()).toBe(instant);
+  });
+
+  it('keeps a calendar date on that day, never shifted by the zone', () => {
+    expect(toDate('2026-03-12')).toEqual(new Date(2026, 2, 12));
+    expect(longDate('2026-03-12')).toBe('12 Mar 2026');
+    expect(dayAndMonth('2026-03-12')).toBe('12 March');
+    expect(shortDate('2026-03-12', new Date(2026, 5, 1))).toBe('12 Mar');
+  });
+
+  // 09:10 UTC is the same calendar day everywhere from New York to Auckland.
+  const morning = new Date('2026-12-26T09:10:00Z');
+
+  it('says how long ago a UTC time was, whatever the zone', () => {
+    expect(relativeTime('2026-12-26T09:09:40Z', morning)).toBe('Just now');
+    expect(relativeTime('2026-12-26T09:05:00Z', morning)).toBe('5 minutes ago');
+    expect(relativeTime('2026-12-26T07:10:00Z', morning)).toBe('2 hours ago');
+  });
+
+  it('writes a time that has not happened yet as a date and the local clock time', () => {
+    expect(relativeTime(LATE_EVENING_UTC, morning)).toBe(`${local.day}, ${local.clock}`);
   });
 });

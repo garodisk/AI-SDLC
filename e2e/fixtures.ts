@@ -1,28 +1,125 @@
-// Shared end-to-end setup: every test starts from the sample data, fails on any
-// browser console error, and fails if the page asks for anything off this computer.
-import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
+// Shared end-to-end setup: every test starts from the sample data and with the browser signed
+// in as the test person (unless it says `test.use({ signedIn: false })`), fails on any browser
+// console error, and fails if the page asks for anything off this computer, which is how the
+// tests prove they never touch Supabase.
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type Page,
+} from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 export const TEST_DB = path.join(__dirname, '.data', 'test.db');
 export const API = 'http://127.0.0.1:8100';
 
-/** Puts the stored colour mode back to the default, which the reset command leaves alone. */
+/** The one account test mode accepts, and the name made from its email. */
+export const TEST_ACCOUNT = { email: 'test@accountable.test', password: 'test' };
+export const TEST_PERSON = 'Test';
+
+/** Where the app keeps the signed-in session in the browser (frontend/src/lib/session.ts). */
+export const SESSION_STORAGE_KEY = 'accountable-session';
+
+interface Session {
+  access_token: string;
+  expires_at: number;
+}
+
+/** Test mode, whatever the shell holds: the empty settings keep Supabase out of the reset command. */
+const TEST_MODE_ENV = {
+  ACCOUNTABLE_TEST_MODE: '1',
+  ACCOUNTABLE_DB: TEST_DB,
+  DATABASE_URL: '',
+  SUPABASE_URL: '',
+  SUPABASE_PUBLISHABLE_KEY: '',
+  UV_NO_ENV_FILE: '1',
+};
+
+/** Puts the test person's stored colour choice back to Light, which the reset command leaves alone. */
 export async function resetTheme(request: APIRequestContext) {
   const response = await request.put(`${API}/api/settings`, { data: { theme: 'light' } });
   expect(response.ok()).toBeTruthy();
 }
 
-/** Runs the real reset command against the test database. */
+/** Runs the real reset command against the test database, which test mode names. */
 export function resetData() {
-  execFileSync('uv', ['run', 'python', '-m', 'backend.app.seed', '--db', TEST_DB], {
+  execFileSync('uv', ['run', 'python', '-m', 'backend.app.seed'], {
     cwd: path.join(__dirname, '..'),
+    env: { ...process.env, ...TEST_MODE_ENV },
     stdio: 'pipe',
     shell: process.platform === 'win32',
   });
 }
 
-export const test = base.extend<{ consoleErrors: string[] }>({
+/** Signs in the test account through the API, the way the sign-in screen does in test mode. */
+async function signInTestAccount(api: APIRequestContext): Promise<Session> {
+  const response = await api.post(`${API}/api/test-sign-in`, { data: TEST_ACCOUNT });
+  expect(response.ok()).toBeTruthy();
+  const { access_token, expires_in } = (await response.json()) as {
+    access_token: string;
+    expires_in: number;
+  };
+  return { access_token, expires_at: Math.floor(Date.now() / 1000) + expires_in };
+}
+
+/**
+ * The browser's storage as it is after signing in: the session under the app's address.
+ * It's real stored state, set once when the browser starts, so signing out or clearing
+ * storage in a test sticks, as it does for a person.
+ */
+function signedInStorage(session: Session, baseURL: string): BrowserContextOptions['storageState'] {
+  const value = JSON.stringify(session);
+  const origin = new URL(baseURL).origin;
+  return { cookies: [], origins: [{ origin, localStorage: [{ name: SESSION_STORAGE_KEY, value }] }] };
+}
+
+interface TestFixtures {
+  /** Every browser console error, and every request off this computer, during the test. */
+  consoleErrors: string[];
+  /** Requests to the API with no token. `request` sends the test person's. */
+  anonymous: APIRequestContext;
+  /** Another browser, signed in as the test person: `browser.newContext()` alone has no session. */
+  newSignedInContext: (options?: BrowserContextOptions) => Promise<BrowserContext>;
+}
+
+export const test = base.extend<TestFixtures & { signedIn: boolean }, { session: Session }>({
+  signedIn: [true, { option: true }],
+  session: [
+    async ({ playwright }, use) => {
+      const api = await playwright.request.newContext();
+      await use(await signInTestAccount(api));
+      await api.dispose();
+    },
+    { scope: 'worker' },
+  ],
+  request: async ({ playwright, session }, use) => {
+    const api = await playwright.request.newContext({
+      extraHTTPHeaders: { Authorization: `Bearer ${session.access_token}` },
+    });
+    await use(api);
+    await api.dispose();
+  },
+  anonymous: async ({ playwright }, use) => {
+    const api = await playwright.request.newContext();
+    await use(api);
+    await api.dispose();
+  },
+  storageState: async ({ session, signedIn, baseURL }, use) => {
+    await use(signedIn ? signedInStorage(session, baseURL!) : undefined);
+  },
+  newSignedInContext: async ({ browser, session, baseURL }, use) => {
+    const opened: BrowserContext[] = [];
+    await use(async (options = {}) => {
+      const storageState = signedInStorage(session, options.baseURL ?? baseURL!);
+      const context = await browser.newContext({ baseURL, ...options, storageState });
+      opened.push(context);
+      return context;
+    });
+    await Promise.all(opened.map((context) => context.close()));
+  },
   consoleErrors: [
     async ({ page, request }, use) => {
       resetData();
@@ -45,6 +142,7 @@ export const test = base.extend<{ consoleErrors: string[] }>({
 
 export { expect };
 
+/** Gets JSON from the API as the test person, since `request` sends their token. */
 export async function getJson<T>(request: APIRequestContext, urlPath: string): Promise<T> {
   const response = await request.get(`${API}${urlPath}`);
   expect(response.ok()).toBeTruthy();

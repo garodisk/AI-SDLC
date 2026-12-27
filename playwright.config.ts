@@ -7,6 +7,17 @@ export const TEST_DB = path.join(__dirname, 'e2e', '.data', 'test.db');
 const API_PORT = 8100;
 const WEB_PORT = 5174;
 
+// The API runs in test mode: it signs in the built-in test account and never contacts Supabase.
+// The empty settings keep any Supabase setting in the shell out of it, and uv doesn't read `.env`.
+const TEST_MODE_ENV = {
+  ACCOUNTABLE_TEST_MODE: '1',
+  ACCOUNTABLE_DB: TEST_DB,
+  DATABASE_URL: '',
+  SUPABASE_URL: '',
+  SUPABASE_PUBLISHABLE_KEY: '',
+  UV_NO_ENV_FILE: '1',
+};
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -25,7 +36,7 @@ export default defineConfig({
     {
       command: `uv run uvicorn backend.app.main:create_app --factory --port ${API_PORT}`,
       url: `http://127.0.0.1:${API_PORT}/api/health`,
-      env: { ACCOUNTABLE_DB: TEST_DB },
+      env: TEST_MODE_ENV,
       reuseExistingServer: false,
       timeout: 60_000,
     },

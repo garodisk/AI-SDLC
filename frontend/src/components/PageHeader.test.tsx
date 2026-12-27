@@ -25,26 +25,21 @@ describe('PageHeader', () => {
   it('leaves out the sub line and the actions when there are none', () => {
     const { container } = renderWithApp(<PageHeader title="Deals" />);
     expect(container).toHaveTextContent(/^Deals$/);
-    expect(screen.getAllByRole('button')).toHaveLength(1); // the dark-mode toggle
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('still has the toggle, with no heading, before there is a title to show', () => {
-    renderWithApp(<PageHeader />);
+  it('shows no heading, and nothing else, before there is a title to show', () => {
+    const { container } = renderWithApp(<PageHeader />);
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
+    expect(container).toHaveTextContent('');
   });
 
   it.each([
     ['no main action', undefined],
     ['a main action', <button type="button">New deal</button>],
-  ])('has the dark-mode toggle with %s', (_case, actions) => {
+  ])('has no dark-mode toggle with %s: the theme is in the user menu', (_case, actions) => {
     renderWithApp(<PageHeader title="Deals" actions={actions} />);
-    expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument();
-  });
-
-  it('puts the toggle after the main action, at the right of the header', () => {
-    renderWithApp(<PageHeader title="Deals" actions={<button type="button">New deal</button>} />);
-    const names = screen.getAllByRole('button').map((button) => button.textContent || 'Dark mode');
-    expect(names).toEqual(['New deal', 'Dark mode']);
+    expect(screen.queryByRole('button', { name: 'Dark mode' })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('button')).toHaveLength(actions ? 1 : 0);
   });
 });

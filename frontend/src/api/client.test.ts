@@ -1,5 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SESSION_STORAGE_KEY, startSession, useSession } from '../lib/session';
 import { api, ApiError, KEYS, refresh } from './client';
 
 function stubFetch(answer: Response | Error) {
@@ -29,11 +31,30 @@ async function failureOf(request: Promise<unknown>): Promise<ApiError> {
   );
 }
 
+let stopSession = () => {};
+
+/** Signs in the way the app finds a person who already is: a session kept in the browser. */
+function signInWithStoredSession() {
+  const session = { access_token: 'the-token', expires_at: Date.now() / 1000 + 3600 };
+  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  stopSession = startSession();
+}
+
 afterEach(() => {
+  stopSession();
+  stopSession = () => {};
   vi.unstubAllGlobals();
 });
 
 describe('api', () => {
+  it('sends the request at once, without waiting a turn, when nobody is signed in', () => {
+    const fetchMock = stubFetch(jsonResponse([]));
+
+    void api('/api/contacts');
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('reads JSON with a GET, sending no body', async () => {
     const fetchMock = stubFetch(jsonResponse([{ id: 1 }]));
 
@@ -107,6 +128,74 @@ describe('api', () => {
       "Can't reach Accountable's server. Check that it's running, then try again.",
     );
     expect(error.status).toBe(0);
+  });
+});
+
+describe('api, signed in', () => {
+  it('sends the token with a read', async () => {
+    const fetchMock = stubFetch(jsonResponse([]));
+    signInWithStoredSession();
+
+    await api('/api/contacts');
+
+    expect(sentRequest(fetchMock).headers).toEqual({ Authorization: 'Bearer the-token' });
+  });
+
+  it('sends the request at once, without waiting a turn, while the token is good', () => {
+    const fetchMock = stubFetch(jsonResponse([]));
+    signInWithStoredSession();
+
+    void api('/api/contacts');
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the token with a write, beside its content type', async () => {
+    const fetchMock = stubFetch(jsonResponse({ id: 3 }));
+    signInWithStoredSession();
+
+    await api('/api/contacts', { method: 'POST', body: { name: 'Maya Chen' } });
+
+    expect(sentRequest(fetchMock).headers).toEqual({
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer the-token',
+    });
+  });
+
+  it('ends the session when the server says to sign in, and still fails with its message', async () => {
+    stubFetch(jsonResponse({ detail: 'Sign in to continue.' }, 401));
+    signInWithStoredSession();
+    const { result } = renderHook(useSession);
+    expect(result.current).toBe('signed-in');
+
+    const error = await failureOf(api('/api/deals'));
+
+    expect(error.message).toBe('Sign in to continue.');
+    expect(error.status).toBe(401);
+    expect(result.current).toBe('signed-out');
+    expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+  });
+
+  it.each([403, 404, 422, 500, 503])(
+    'keeps the session when the answer is a %i',
+    async (status) => {
+      stubFetch(jsonResponse({ detail: 'No.' }, status));
+      signInWithStoredSession();
+
+      await failureOf(api('/api/deals'));
+
+      expect(renderHook(useSession).result.current).toBe('signed-in');
+      expect(localStorage.getItem(SESSION_STORAGE_KEY)).not.toBeNull();
+    },
+  );
+
+  it('keeps the session when the server cannot be reached', async () => {
+    stubFetch(new TypeError('Failed to fetch'));
+    signInWithStoredSession();
+
+    await failureOf(api('/api/deals'));
+
+    expect(renderHook(useSession).result.current).toBe('signed-in');
   });
 });
 

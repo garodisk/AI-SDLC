@@ -2,6 +2,7 @@ import { ChevronLeft, Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useDeal, useDeleteDeal } from '../../api/deals';
+import { RecordAuthors } from '../../components/AddedBy';
 import { LateTag, StageChip } from '../../components/Chips';
 import { ConfirmDeleteDialog } from '../../components/ConfirmDeleteDialog';
 import { LoadError, Loading } from '../../components/EmptyState';
@@ -97,6 +98,7 @@ export function DealPage() {
                 {longDate(deal.close_date)}
                 {deal.is_late && ' (late)'}
               </dd>
+              <RecordAuthors addedBy={deal.added_by} changedBy={deal.changed_by} />
             </dl>
           </Panel>
         </div>

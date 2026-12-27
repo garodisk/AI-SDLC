@@ -11,6 +11,8 @@ const contact = (id: number, organization_id: number | null): Contact => ({
   phone: null,
   job_title: null,
   status: 'lead',
+  added_by: null,
+  changed_by: null,
   created_at: '',
   updated_at: '',
 });
