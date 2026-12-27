@@ -106,6 +106,15 @@ Recording who made each change, and the search.
 - `.claude/agents/ui-check.md` [4]: looks at the test-mode app (`npm run dev:test`, port 5273), signs in with the test account, and never touches Supabase.
 - `docs/STATUS.md` [every phase]: updated at the end of each one.
 
+### Added during the build
+
+The independent reviews and the build itself called for work that no part's list names. It is in the spec where it changes what the product does, and `docs/STATUS.md` lists the files in full.
+
+- **Times in UTC:** every stored time is UTC and the API sends it with a `Z`, because a server in one time zone and a browser in another read the same stored time differently. `backend/app/clock.py`, `schemas.py` (`UtcDateTime`), `frontend/src/lib/format.ts` and `LogActivityForm.tsx`, each with its test, plus `backend/tests/test_times.py` and `e2e/time-zones.spec.ts`. See `docs/specs/records.md`.
+- **Scripts:** `scripts/load-settings.mjs` (reads `.env` for the scripts that need it), `scripts/wait-for-api.mjs` and `scripts/seed.mjs` (`npm run seed` on either database).
+- **Limits that Postgres enforces:** a phone of at most 60 characters, a website of at most 300 and a deal value of at most 2,147,483,647 are refused with a 422 and a message, where SQLite would take anything. `backend/app/schemas.py` and `db.py`. See `docs/specs/organizations.md`, `contacts.md` and `deals.md`.
+- **Search and sign-in edges:** a search longer than 120 characters finds nothing, and a sign-in that fails for any other reason than a wrong password or an unreachable service shows "Something went wrong. Try again." See `docs/specs/search.md` and `auth.md`.
+
 ### Unchanged on purpose
 
 `.github/workflows/ci.yml` (CI runs `npm run check:quick` in test mode and needs no secrets, and `uv sync --locked` picks up the two new dependencies), `docs/spec.md` and `docs/specs/` (they change only if something below turns out to be wrong), and `course/`.

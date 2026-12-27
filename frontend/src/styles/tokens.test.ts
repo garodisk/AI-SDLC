@@ -1,5 +1,5 @@
-// Guards the colour rules from docs/spec.md: text meets WCAG AA in both modes, and every
-// colour lives in tokens.css, so switching mode swaps one set of values.
+// Guards the colour rules from docs/specs/look-and-feel.md: text meets WCAG AA in both modes,
+// and every colour lives in tokens.css, so switching mode swaps one set of values.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';

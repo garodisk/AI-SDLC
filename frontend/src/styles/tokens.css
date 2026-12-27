@@ -1,4 +1,4 @@
-/* Brand tokens, from docs/spec.md "Look and feel". Fills are the brand colours;
+/* Brand tokens, from docs/specs/look-and-feel.md. Fills are the brand colours;
    text shades are for text, icons, chart lines and fills that carry white text. */
 :root {
   /* Fills */
@@ -73,9 +73,9 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
-/* Dark mode, from docs/spec.md "Colour". It overrides surfaces, ink, text shades, tints and
-   lines. The brand fills stay as they are, so each stage keeps its colour. Every text shade
-   is checked against its surface by tokens.test.ts. */
+/* Dark mode, from docs/specs/look-and-feel.md "Colour". It overrides surfaces, ink, text
+   shades, tints and lines. The brand fills stay as they are, so each stage keeps its colour.
+   Every text shade is checked against its surface by tokens.test.ts. */
 [data-theme='dark'] {
   color-scheme: dark;
 

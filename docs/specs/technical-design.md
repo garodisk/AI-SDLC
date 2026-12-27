@@ -55,7 +55,7 @@ JSON over `/api`. Errors return a status code with `{ "detail": "message" }`, an
 | `POST /api/activities`, `PUT/DELETE /api/activities/{id}` | One activity. Stage-change entries answer 409 to PUT and DELETE. |
 | `POST /api/activities/{id}/done` | `{ done }`: marks a follow-up done or not done, which also powers Undo. |
 | `GET /api/dashboard` | Every dashboard figure, worked out on the server from the data. |
-| `GET /api/search?q=` | Up to 5 organizations, 5 contacts and 5 deals whose names contain `q`, ignoring case, with the details the results show (see [Search](search.md)). An empty `q` returns empty lists. |
+| `GET /api/search?q=` | Up to 5 organizations, 5 contacts and 5 deals whose names contain `q`, ignoring case, with the details the results show (see [Search](search.md)). A blank `q`, or one longer than 120 characters (the longest a name can be), returns empty lists. |
 | `GET /api/me` | The signed-in person: id, email, name and initials. |
 | `GET /api/settings` | The signed-in person's stored preferences, including the theme (`light`, `dark` or `system`). |
 | `PUT /api/settings` | Updates one of their preferences, such as the theme. |

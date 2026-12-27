@@ -37,6 +37,7 @@ let status: SessionStatus = 'loading';
 let current: StoredSession | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let renewing: Promise<void> | null = null;
+let retryAt = 0; // Unix seconds: after a failed renewal, requests leave the next try to the timer
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -116,6 +117,7 @@ function renewIn(seconds: number) {
 
 function adopt(session: StoredSession) {
   current = session;
+  retryAt = 0;
   setStatus('signed-in');
   renewIn(renewalTime(session) - nowSeconds());
 }
@@ -128,6 +130,7 @@ function keep(session: StoredSession) {
 function forget() {
   clearTimeout(timer);
   current = null;
+  retryAt = 0;
   setStatus('signed-out');
 }
 
@@ -170,6 +173,7 @@ async function renewFromStored() {
 function retryOrEnd(stored: StoredSession) {
   if (stored.expires_at <= nowSeconds()) return endSession();
   current = stored;
+  retryAt = nowSeconds() + RETRY_AFTER_SECONDS;
   setStatus('signed-in');
   renewIn(RETRY_AFTER_SECONDS);
 }
@@ -218,6 +222,7 @@ export function startSession(): () => void {
     window.removeEventListener('storage', onStorageChange);
     clearTimeout(timer);
     current = null;
+    retryAt = 0;
     setStatus('loading');
   };
 }
@@ -233,10 +238,13 @@ function onStorageChange(event: StorageEvent) {
 /**
  * Starts renewing the session if its token is about to run out, which a timer does too, except
  * after the computer slept. Returns the renewal to wait for, or null when there's nothing to do,
- * so a request that needs no wait isn't delayed.
+ * so a request that needs no wait isn't delayed. After a renewal failed, the timer tries again
+ * every 30 seconds, so requests don't each try and wait while the token still works.
  */
 export function renewIfDue(): Promise<void> | null {
-  return current && isDue(current) ? renew() : null;
+  if (!current || !isDue(current)) return null;
+  const waitingToRetry = nowSeconds() < retryAt && nowSeconds() < current.expires_at;
+  return waitingToRetry ? null : renew();
 }
 
 /** The token to send with a request, once `renewIfDue` is done. */

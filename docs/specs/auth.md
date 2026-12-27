@@ -22,7 +22,8 @@ When nobody is signed in, it shows at whatever address was asked for, in place o
 - **Mistakes** show in the Raspberry text shade, with an icon, so colour is never the only signal:
   - An empty field: "Enter your email." or "Enter your password." under that field.
   - A wrong email or password: "That email and password don't match." under the button. It doesn't say which of the two was wrong.
-  - Supabase can't be reached: "Couldn't reach the sign-in service. Check your internet connection and try again."
+  - Supabase can't be reached, or answers with a server error: "Couldn't reach the sign-in service. Check your internet connection and try again."
+  - Anything else, such as Supabase answering 429 (too many tries) or an answer the app can't read: "Something went wrong. Try again."
 - **After signing in**, the person lands on the page they asked for, and the browser's Back button works as before.
 - While the app finds out whether someone is already signed in, it shows only the page background, so a signed-in person never sees the sign-in screen flash.
 - The screen follows the theme last used in this browser, or the device's setting if there's none.
@@ -31,7 +32,7 @@ When nobody is signed in, it shows at whatever address was asked for, in place o
 
 - When someone signs in, Supabase gives the browser a session. The browser keeps it, so a refresh, or closing and reopening Chrome, doesn't sign them out. It sends the session's access token with every API request, and renews the session before the token runs out.
 - The session ends when the person chooses **Sign out** in the user menu, or when it can't be renewed, for example because they were removed in Supabase. Then the sign-in screen shows.
-- If a renewal fails only because the sign-in service can't be reached (no connection, or Supabase answers 429 or a server error), the person stays signed in while their token still works, and the browser tries again every 30 seconds. Once the token has run out, the session ends. A renewal that Supabase refuses ends it at once.
+- If a renewal fails only because the sign-in service can't be reached (no connection, or Supabase answers 429 or a server error), the person stays signed in while their token still works, and the browser tries again every 30 seconds. Requests made in between use the token they have and don't wait for a renewal. Once the token has run out, the session ends. A renewal that Supabase refuses ends it at once.
 - Signing out ends the session in that browser only. It also clears every record the app held in the browser, so the next person to sign in there sees none of them.
 - If the API answers 401 to a signed-in person, the app treats it as a session that has ended. After they sign in again they come back to the page they were on.
 

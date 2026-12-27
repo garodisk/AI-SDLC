@@ -460,6 +460,26 @@ describe('renewing', () => {
     expect(stored()?.access_token).toBe('access-second');
   });
 
+  it('leaves the next try to the timer, so requests in between do not each try and wait', async () => {
+    const server = stubServer({
+      [CONFIG]: () => json(SUPABASE_CONFIG),
+      [PASSWORD_GRANT]: () => json(grant('first')),
+      [REFRESH_GRANT]: () => unreachable(),
+    });
+    startWith();
+    await signIn('maya@acme.com', 'a password');
+    await vi.advanceTimersByTimeAsync((HOUR - 60) * 1000); // the renewal fails
+    expect(server.called(REFRESH_GRANT)).toHaveLength(1);
+
+    await expect(tokenForRequest()).resolves.toBe('access-first');
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect(tokenForRequest()).resolves.toBe('access-first');
+    expect(server.called(REFRESH_GRANT)).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(20_000); // the 30 seconds are up
+    expect(server.called(REFRESH_GRANT)).toHaveLength(2);
+  });
+
   it('signs out when it cannot be done and the token has run out', async () => {
     stubServer({
       [CONFIG]: () => json(SUPABASE_CONFIG),

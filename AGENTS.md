@@ -17,6 +17,8 @@ Read `docs/spec.md` first. It's a short summary of the whole product as it stand
 
 Only read the current change's folder, the one named after the branch you're on. The other folders are history: what's still true from them is already in the spec. A change keeps every spec file it affects up to date in the same change, `docs/spec.md` and the area files in `docs/specs/`, so they describe the product as it will be once the change is merged. If a change brings in a new area, add an area file for it and add it to the index in `docs/spec.md`.
 
+Two mistakes recur, so guard against them while you build, not at the review. When you add behaviour the spec doesn't describe, such as a message, a limit or an edge case, put it in its area file in the same step, and add anything the plan doesn't list to `plan.md`. When you move, split or rename a doc, search the whole repo for its old path, including code comments and `.claude/agents/`, and fix what points at it. `docs/STATUS.md` records what's built and checked, not what's committed or merged: `git log` knows that.
+
 ## Settings, running it and test mode
 
 The app signs in and keeps its data on Supabase, so it needs three settings: `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. On this computer they're in `.env` at the repo root, which git ignores and which the user writes by hand (`README.md` has the steps). The values are secret: don't print one or put one in a file, a log or a commit. On Render they're entered in Render's settings, and `render.yaml` names them and holds no values.
